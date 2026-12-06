@@ -23,6 +23,15 @@ public static class Keys
     public const string Options = "Options";
     public const string PlayPause = "PlayPause";
     public const string Stop = "Stop";
+    public const string Record = "Record";
+    public const string Rewind = "Rewind";
+    public const string FastForward = "FastForward";
+    public const string Previous = "Previous";
+    public const string Next = "Next";
+    public const string RedColour = "RedColour";
+    public const string GreenColour = "GreenColour";
+    public const string YellowColour = "YellowColour";
+    public const string BlueColour = "BlueColour";
     public const string AmbilightOnOff = "AmbilightOnOff";
 
     public static string Digit(int digit) =>

@@ -3,5 +3,199 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              StartupUri="MainWindow.xaml">
     <Application.Resources>
+        <!-- ===== H4XTOR // PHILIPS CONTROL — konsoltema ===== -->
+        <SolidColorBrush x:Key="CyanBrush" Color="#17C3D8"/>
+        <SolidColorBrush x:Key="GreenBrush" Color="#A6E22E"/>
+        <SolidColorBrush x:Key="PinkBrush" Color="#FF2E7E"/>
+        <SolidColorBrush x:Key="RedBrush" Color="#FF3355"/>
+        <SolidColorBrush x:Key="YellowBrush" Color="#FFD21F"/>
+        <SolidColorBrush x:Key="BlueBrush" Color="#2E9BFF"/>
+        <SolidColorBrush x:Key="DimBrush" Color="#5F7A86"/>
+        <SolidColorBrush x:Key="TextBrush" Color="#D7E6EC"/>
+
+        <!-- Base: stor flad konsolknap med accentfarvet tekst -->
+        <Style x:Key="ConsoleButton" TargetType="Button">
+            <Setter Property="Background" Value="#0D2436"/>
+            <Setter Property="Foreground" Value="#17C3D8"/>
+            <Setter Property="BorderBrush" Value="#14384E"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="FontFamily" Value="Consolas"/>
+            <Setter Property="FontSize" Value="14"/>
+            <Setter Property="FontWeight" Value="Bold"/>
+            <Setter Property="Padding" Value="10,8"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bd" Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"
+                                              Margin="{TemplateBinding Padding}"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#16405C"/>
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#1D547A"/>
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter TargetName="Bd" Property="Opacity" Value="0.35"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="BtnGreen" TargetType="Button" BasedOn="{StaticResource ConsoleButton}">
+            <Setter Property="Foreground" Value="#A6E22E"/>
+        </Style>
+        <Style x:Key="BtnPink" TargetType="Button" BasedOn="{StaticResource ConsoleButton}">
+            <Setter Property="Foreground" Value="#FF2E7E"/>
+        </Style>
+        <Style x:Key="BtnRed" TargetType="Button" BasedOn="{StaticResource ConsoleButton}">
+            <Setter Property="Foreground" Value="#FF3355"/>
+        </Style>
+        <Style x:Key="BtnYellow" TargetType="Button" BasedOn="{StaticResource ConsoleButton}">
+            <Setter Property="Foreground" Value="#FFD21F"/>
+        </Style>
+        <Style x:Key="BtnBlue" TargetType="Button" BasedOn="{StaticResource ConsoleButton}">
+            <Setter Property="Foreground" Value="#2E9BFF"/>
+        </Style>
+        <Style x:Key="BtnWhite" TargetType="Button" BasedOn="{StaticResource ConsoleButton}">
+            <Setter Property="Foreground" Value="#D7E6EC"/>
+        </Style>
+        <!-- Rocker-knap (VOL / CHANNEL): ekstra stor -->
+        <Style x:Key="RockerButton" TargetType="Button" BasedOn="{StaticResource ConsoleButton}">
+            <Setter Property="FontSize" Value="19"/>
+            <Setter Property="Padding" Value="10,18"/>
+        </Style>
+        <Style x:Key="RockerGreen" TargetType="Button" BasedOn="{StaticResource RockerButton}">
+            <Setter Property="Foreground" Value="#A6E22E"/>
+        </Style>
+        <Style x:Key="RockerPink" TargetType="Button" BasedOn="{StaticResource RockerButton}">
+            <Setter Property="Foreground" Value="#FF2E7E"/>
+        </Style>
+
+        <!-- Panel -->
+        <Style x:Key="PanelBorder" TargetType="Border">
+            <Setter Property="Background" Value="#081826"/>
+            <Setter Property="BorderBrush" Value="#12303F"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Padding" Value="12"/>
+        </Style>
+        <Style x:Key="PanelTitle" TargetType="TextBlock">
+            <Setter Property="Foreground" Value="#17C3D8"/>
+            <Setter Property="FontFamily" Value="Consolas"/>
+            <Setter Property="FontWeight" Value="Bold"/>
+            <Setter Property="FontSize" Value="13"/>
+        </Style>
+        <Style x:Key="PanelSub" TargetType="TextBlock">
+            <Setter Property="Foreground" Value="#5F7A86"/>
+            <Setter Property="FontFamily" Value="Segoe UI"/>
+            <Setter Property="FontSize" Value="11"/>
+        </Style>
+        <Style x:Key="HintText" TargetType="TextBlock">
+            <Setter Property="Foreground" Value="#44606C"/>
+            <Setter Property="FontFamily" Value="Consolas"/>
+            <Setter Property="FontSize" Value="10"/>
+            <Setter Property="HorizontalAlignment" Value="Center"/>
+        </Style>
+
+        <!-- Tekstfelter -->
+        <Style x:Key="ConsoleTextBox" TargetType="TextBox">
+            <Setter Property="Background" Value="#03121D"/>
+            <Setter Property="Foreground" Value="#D7E6EC"/>
+            <Setter Property="CaretBrush" Value="#17C3D8"/>
+            <Setter Property="BorderBrush" Value="#14384E"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="FontFamily" Value="Consolas"/>
+            <Setter Property="FontSize" Value="14"/>
+            <Setter Property="Padding" Value="8,6"/>
+        </Style>
+        <Style x:Key="TargetTextBox" TargetType="TextBox" BasedOn="{StaticResource ConsoleTextBox}">
+            <Setter Property="Foreground" Value="#A6E22E"/>
+            <Setter Property="FontWeight" Value="Bold"/>
+        </Style>
+
+        <!-- Faner -->
+        <Style TargetType="TabControl">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Padding" Value="0"/>
+        </Style>
+        <Style TargetType="TabItem">
+            <Setter Property="FontFamily" Value="Consolas"/>
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="FontWeight" Value="Bold"/>
+            <Setter Property="Foreground" Value="#9FB6C0"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="TabItem">
+                        <Border x:Name="Bd" Background="#0A1E2C" BorderBrush="#12303F" BorderThickness="1"
+                                Padding="20,10" Margin="0,0,4,0">
+                            <ContentPresenter ContentSource="Header" HorizontalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsSelected" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#0FA3BC"/>
+                                <Setter Property="Foreground" Value="#03222B"/>
+                            </Trigger>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#123A52"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Kanaltabel -->
+        <Style TargetType="ListView">
+            <Setter Property="Background" Value="#06141F"/>
+            <Setter Property="Foreground" Value="#D7E6EC"/>
+            <Setter Property="BorderBrush" Value="#12303F"/>
+            <Setter Property="FontFamily" Value="Consolas"/>
+            <Setter Property="FontSize" Value="14"/>
+        </Style>
+        <Style TargetType="ListViewItem">
+            <Setter Property="Padding" Value="6,5"/>
+            <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+            <Style.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter Property="Background" Value="#0D2C40"/>
+                </Trigger>
+                <Trigger Property="IsSelected" Value="True">
+                    <Setter Property="Background" Value="#0E7C99"/>
+                    <Setter Property="Foreground" Value="#FFFFFF"/>
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+        <Style TargetType="{x:Type GridViewColumnHeader}">
+            <Setter Property="Background" Value="#0A1E2C"/>
+            <Setter Property="Foreground" Value="#17C3D8"/>
+            <Setter Property="FontFamily" Value="Consolas"/>
+            <Setter Property="FontWeight" Value="Bold"/>
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="Padding" Value="8,6"/>
+            <Setter Property="HorizontalContentAlignment" Value="Left"/>
+        </Style>
+
+        <Style TargetType="CheckBox">
+            <Setter Property="Foreground" Value="#9FB6C0"/>
+            <Setter Property="FontFamily" Value="Consolas"/>
+            <Setter Property="FontSize" Value="12"/>
+        </Style>
+        <Style TargetType="ComboBox">
+            <Setter Property="Background" Value="#0D2436"/>
+            <Setter Property="Foreground" Value="#06222E"/>
+            <Setter Property="FontFamily" Value="Consolas"/>
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="Padding" Value="6,4"/>
+        </Style>
+        <Style TargetType="Slider">
+            <Setter Property="Foreground" Value="#17C3D8"/>
+        </Style>
     </Application.Resources>
 </Application>

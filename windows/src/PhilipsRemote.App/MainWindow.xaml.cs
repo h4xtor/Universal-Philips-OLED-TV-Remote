@@ -1,6 +1,9 @@
 using System.Collections.ObjectModel;
+using System.Diagnostics;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
+using System.Windows.Media;
 using Microsoft.Win32;
 using PhilipsRemote.Core.Config;
 using PhilipsRemote.Core.JointSpace;
@@ -8,6 +11,12 @@ using PhilipsRemote.Core.Models;
 
 namespace PhilipsRemote.App;
 
+/// <summary>
+/// Hovedvindue i H4XTOR-konsolstilen (REMOTE CORE / APP LAUNCHER /
+/// CHANNEL MATRIX / AMBILIGHT LAB / APK). Kun UI og navigation er
+/// redesignet — al TV-logik går stadig gennem JointSpaceClient, Pairing,
+/// FavoritesStore og AdbService som før.
+/// </summary>
 public partial class MainWindow : Window
 {
     private JointSpaceClient? _client;
@@ -15,14 +24,13 @@ public partial class MainWindow : Window
     private readonly FavoritesStore _favorites;
     private readonly AdbService _adb = new();
     private readonly ObservableCollection<Channel> _channels = new();
+    private readonly List<Channel> _allChannels = new();
     private readonly ObservableCollection<TvApplication> _apps = new();
     private IReadOnlyList<AmbilightStyle> _styles = Array.Empty<AmbilightStyle>();
     private bool _muted;
     private bool _suppressVolumeEvent;
+    private bool _ambilightOn = true;
     private string? _apkPath;
-    private Pairing? _pairing;
-    private Pairing.PairSession? _pairSession;
-    private JointSpaceClient? _pairingClient;
 
     public MainWindow()
     {
@@ -33,7 +41,6 @@ public partial class MainWindow : Window
             "PhilipsRemote", "favorites.json");
         _favorites = new FavoritesStore(favoritesFile);
         ChannelList.ItemsSource = _channels;
-        AppList.ItemsSource = _apps;
 
         try
         {
@@ -41,15 +48,15 @@ public partial class MainWindow : Window
             // (miljøvariabler eller appsettings.local.json) — aldrig fra repoet.
             var config = TvConfig.Load();
             _config = config;
-            PairHostText.Text = config.Host;
+            TargetHostText.Text = config.Host;
             _client = CreateClient(config);
             SetStatus($"Forbundet til TV på {config.Host} (lokal konfiguration).");
             _ = RefreshStateAsync();
         }
         catch (Exception ex)
         {
-            SetStatus($"Ingen TV-konfiguration: {ex.Message} — brug fanen Parring.");
-            TvStateText.Text = "TV: ikke konfigureret";
+            SetStatus($"Ingen TV-konfiguration: {ex.Message} — brug PAR TV-knappen.");
+            SetOnline(false);
         }
     }
 
@@ -79,11 +86,19 @@ public partial class MainWindow : Window
 
     // ---------- Hjælpere ----------
 
-    private void SetStatus(string text) => StatusText.Text = text;
+    private void SetStatus(string text) =>
+        StatusText.Text = $"[{DateTime.Now:HH:mm:ss}] {text}";
+
+    private void SetOnline(bool online)
+    {
+        OnlineEllipse.Fill = (Brush)FindResource(online ? "GreenBrush" : "RedBrush");
+        OnlineText.Text = online ? "ONLINE" : "OFFLINE";
+        OnlineText.Foreground = (Brush)FindResource(online ? "GreenBrush" : "RedBrush");
+    }
 
     private async Task RunTvAsync(Func<JointSpaceClient, Task> action, string description)
     {
-        if (_client is null) { SetStatus("TV er ikke konfigureret."); return; }
+        if (_client is null) { SetStatus("TV er ikke konfigureret — brug PAR TV."); return; }
         try
         {
             await action(_client);
@@ -100,23 +115,93 @@ public partial class MainWindow : Window
         if (_client is null) return;
         try
         {
+            var watch = Stopwatch.StartNew();
             var info = await _client.GetSystemAsync();
-            TvStateText.Text = info.IsReachable ? $"TV: {info.Name}" : "TV: ingen kontakt";
+            watch.Stop();
+            LatencyText.Text = watch.ElapsedMilliseconds.ToString();
+            ApiText.Text = info.SoftwareVersion is { Length: > 0 } version ? $"API {version}" : "API 6";
+            SetOnline(info.IsReachable);
+            if (!info.IsReachable) SetStatus("TV svarede ikke på system-probe.");
+
             var volume = await _client.GetVolumeAsync();
             _muted = volume.Muted;
             _suppressVolumeEvent = true;
             VolumeSlider.Value = volume.Current;
             _suppressVolumeEvent = false;
-            VolumeText.Text = volume.Current.ToString();
-            MuteButton.Content = _muted ? "🔊 Slå lyd til" : "🔇 Mute";
+            VolumeText.Text = $"VOL {volume.Current}";
+            MuteButton.Content = _muted ? "MUTED" : "MUTE";
+
             var current = await _client.GetCurrentChannelAsync();
-            ChannelText.Text = current is null ? "Kanal: –" : $"Kanal: {current.Preset} · {current.Name}";
+            if (current is null)
+            {
+                CurrentChannelHeaderText.Text = "CH – // –";
+                ChannelPresetText.Text = "CH –";
+                ChannelNameText.Text = "–";
+            }
+            else
+            {
+                CurrentChannelHeaderText.Text = $"CH {current.Preset} // {current.Name}";
+                ChannelPresetText.Text = $"CH {current.Preset}";
+                ChannelNameText.Text = current.Name;
+                // Fremhæv aktuel kanal i CHANNEL MATRIX, hvis listen er hentet.
+                var shown = _channels.FirstOrDefault(c => c.Ccid == current.Ccid);
+                if (shown is not null) ChannelList.SelectedItem = shown;
+            }
         }
         catch (Exception ex)
         {
-            TvStateText.Text = "TV: ingen kontakt";
+            SetOnline(false);
             SetStatus($"Kunne ikke hente TV-status: {ex.Message}");
         }
+    }
+
+    // ---------- Forbindelseslinje ----------
+
+    private async void ConnectButton_Click(object sender, RoutedEventArgs e)
+    {
+        var host = TargetHostText.Text.Trim();
+        if (host.Length == 0) { SetStatus("Indtast TV-adressen i TARGET-feltet først."); return; }
+        try
+        {
+            var sameHost = _config is not null &&
+                string.Equals(_config.Host, host, StringComparison.OrdinalIgnoreCase);
+            var config = new TvConfig(host, _config?.MacAddress, _config?.Username, _config?.AuthKey,
+                sameHost ? _config?.PinnedFingerprint : null);
+            config.Save();
+            _config = config;
+            _client?.Dispose();
+            _client = CreateClient(config);
+            SetStatus($"Forbinder til {host} …");
+            await RefreshStateAsync();
+        }
+        catch (Exception ex)
+        {
+            SetOnline(false);
+            SetStatus($"CONNECT fejlede: {ex.Message}");
+        }
+    }
+
+    private async void PairTvButton_Click(object sender, RoutedEventArgs e)
+    {
+        var dialog = new PairingWindow(_config) { Owner = this };
+        dialog.ShowDialog();
+        if (dialog.ResultConfig is { } config)
+        {
+            _config = config;
+            TargetHostText.Text = config.Host;
+            _client?.Dispose();
+            _client = CreateClient(config);
+            SetStatus("Konfiguration opdateret fra PAR TV — forbinder igen.");
+            await RefreshStateAsync();
+        }
+    }
+
+    private async void RefreshButton_Click(object sender, RoutedEventArgs e)
+    {
+        await RefreshStateAsync();
+        await RefreshAmbilightTelemetryAsync();
+        if (_allChannels.Count > 0) await LoadChannelsAsync();
+        if (_apps.Count > 0) await LoadAppsAsync();
     }
 
     // ---------- Strøm ----------
@@ -129,7 +214,7 @@ public partial class MainWindow : Window
 
     private async void WakeButton_Click(object sender, RoutedEventArgs e)
     {
-        if (_client is null) { SetStatus("TV er ikke konfigureret."); return; }
+        if (_client is null) { SetStatus("TV er ikke konfigureret — brug PAR TV."); return; }
         try
         {
             var woke = await _client.WakeAsync();
@@ -144,38 +229,51 @@ public partial class MainWindow : Window
 
     // ---------- Lyd ----------
 
-    private async void VolumeUp_Click(object sender, RoutedEventArgs e) =>
-        await RunTvAsync(async c => { await c.SendKeyAsync(Keys.VolumeUp); await RefreshStateAsync(); }, "Lyd op");
+    private async Task VolumeUpAsync()
+    {
+        await RunTvAsync(c => c.SendKeyAsync(Keys.VolumeUp), "Lyd op");
+        await RefreshStateAsync();
+    }
 
-    private async void VolumeDown_Click(object sender, RoutedEventArgs e) =>
-        await RunTvAsync(async c => { await c.SendKeyAsync(Keys.VolumeDown); await RefreshStateAsync(); }, "Lyd ned");
+    private async Task VolumeDownAsync()
+    {
+        await RunTvAsync(c => c.SendKeyAsync(Keys.VolumeDown), "Lyd ned");
+        await RefreshStateAsync();
+    }
 
-    private async void MuteButton_Click(object sender, RoutedEventArgs e)
+    private async Task MuteAsync()
     {
         await RunTvAsync(c => c.SendKeyAsync(Keys.Mute), "Mute");
         await RefreshStateAsync();
     }
 
+    private async void VolumeUp_Click(object sender, RoutedEventArgs e) => await VolumeUpAsync();
+    private async void VolumeDown_Click(object sender, RoutedEventArgs e) => await VolumeDownAsync();
+    private async void MuteButton_Click(object sender, RoutedEventArgs e) => await MuteAsync();
+
     private async void VolumeSlider_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
     {
         if (_suppressVolumeEvent || _client is null) return;
-        VolumeText.Text = ((int)e.NewValue).ToString();
+        VolumeText.Text = $"VOL {(int)e.NewValue}";
         await RunTvAsync(c => c.SetVolumeAsync((int)e.NewValue), "Sæt lydstyrke");
     }
 
     // ---------- Kanal / kilde ----------
 
-    private async void ChannelUp_Click(object sender, RoutedEventArgs e)
+    private async Task ChannelUpAsync()
     {
         await RunTvAsync(c => c.SendKeyAsync(Keys.ChannelStepUp), "Kanal op");
         await RefreshStateAsync();
     }
 
-    private async void ChannelDown_Click(object sender, RoutedEventArgs e)
+    private async Task ChannelDownAsync()
     {
         await RunTvAsync(c => c.SendKeyAsync(Keys.ChannelStepDown), "Kanal ned");
         await RefreshStateAsync();
     }
+
+    private async void ChannelUp_Click(object sender, RoutedEventArgs e) => await ChannelUpAsync();
+    private async void ChannelDown_Click(object sender, RoutedEventArgs e) => await ChannelDownAsync();
 
     private async void LiveTv_Click(object sender, RoutedEventArgs e) =>
         await RunTvAsync(c => c.SelectLiveTvAsync(), "Live TV");
@@ -194,22 +292,46 @@ public partial class MainWindow : Window
         await RunTvAsync(c => c.SendKeyAsync(key), $"Tast {key}");
     }
 
-    // ---------- Kanaler / favoritter ----------
+    // ---------- Tastaturgenveje ----------
 
-    private async void RefreshChannels_Click(object sender, RoutedEventArgs e)
+    private async void Window_PreviewKeyDown(object sender, KeyEventArgs e)
     {
-        if (_client is null) { SetStatus("TV er ikke konfigureret."); return; }
+        // Tekstfelter, lister og slideren beholder deres egne taster.
+        if (Keyboard.FocusedElement is TextBox or PasswordBox or ComboBox or ListViewItem or Slider) return;
+        // En fokuseret knap håndterer selv Enter/mellemrum (klik).
+        if (Keyboard.FocusedElement is Button && e.Key is Key.Enter or Key.Space) return;
+
+        switch (e.Key)
+        {
+            case Key.Up: await RunTvAsync(c => c.SendKeyAsync(Keys.CursorUp), "Tast CursorUp"); break;
+            case Key.Down: await RunTvAsync(c => c.SendKeyAsync(Keys.CursorDown), "Tast CursorDown"); break;
+            case Key.Left: await RunTvAsync(c => c.SendKeyAsync(Keys.CursorLeft), "Tast CursorLeft"); break;
+            case Key.Right: await RunTvAsync(c => c.SendKeyAsync(Keys.CursorRight), "Tast CursorRight"); break;
+            case Key.Enter: await RunTvAsync(c => c.SendKeyAsync(Keys.Confirm), "Tast Confirm"); break;
+            case Key.Escape: await RunTvAsync(c => c.SendKeyAsync(Keys.Back), "Tast Back"); break;
+            case Key.OemPlus or Key.Add: await VolumeUpAsync(); break;
+            case Key.OemMinus or Key.Subtract: await VolumeDownAsync(); break;
+            case Key.M: await MuteAsync(); break;
+            case Key.PageUp: await ChannelUpAsync(); break;
+            case Key.PageDown: await ChannelDownAsync(); break;
+            default: return;
+        }
+        e.Handled = true;
+    }
+
+    // ---------- Kanaler / favoritter (CHANNEL MATRIX) ----------
+
+    private async Task LoadChannelsAsync()
+    {
+        if (_client is null) { SetStatus("TV er ikke konfigureret — brug PAR TV."); return; }
         try
         {
             var channels = await _client.GetChannelsAsync();
-            _channels.Clear();
+            _allChannels.Clear();
             foreach (var ch in channels)
-            {
-                var withFavorite = ch with { IsFavorite = _favorites.IsFavorite(ch.Ccid) };
-                if (OnlyFavoritesCheck.IsChecked == true && !withFavorite.IsFavorite) continue;
-                _channels.Add(withFavorite);
-            }
-            SetStatus($"{_channels.Count} kanaler hentet.");
+                _allChannels.Add(ch with { IsFavorite = _favorites.IsFavorite(ch.Ccid) });
+            ApplyChannelFilter();
+            SetStatus($"{_allChannels.Count} kanaler hentet.");
         }
         catch (Exception ex)
         {
@@ -217,32 +339,69 @@ public partial class MainWindow : Window
         }
     }
 
-    private void FavoritesFilter_Changed(object sender, RoutedEventArgs e) =>
-        RefreshChannels_Click(sender, e);
+    private void ApplyChannelFilter()
+    {
+        var search = ChannelSearchText?.Text.Trim() ?? "";
+        _channels.Clear();
+        foreach (var ch in _allChannels)
+        {
+            if (OnlyFavoritesCheck?.IsChecked == true && !ch.IsFavorite) continue;
+            if (search.Length > 0 &&
+                !ch.Name.Contains(search, StringComparison.CurrentCultureIgnoreCase) &&
+                !ch.Preset.ToString().Contains(search)) continue;
+            _channels.Add(ch);
+        }
+    }
+
+    private async void RefreshChannels_Click(object sender, RoutedEventArgs e) => await LoadChannelsAsync();
+
+    private void FavoritesFilter_Changed(object sender, RoutedEventArgs e) => ApplyChannelFilter();
+
+    private void ChannelSearchText_TextChanged(object sender, TextChangedEventArgs e) => ApplyChannelFilter();
 
     private void Favorite_Changed(object sender, RoutedEventArgs e)
     {
         if (sender is CheckBox { DataContext: Channel channel } checkBox)
-            _favorites.Set(channel.Ccid, checkBox.IsChecked == true);
+        {
+            var isFavorite = checkBox.IsChecked == true;
+            _favorites.Set(channel.Ccid, isFavorite);
+            var idx = _allChannels.FindIndex(c => c.Ccid == channel.Ccid);
+            if (idx >= 0) _allChannels[idx] = _allChannels[idx] with { IsFavorite = isFavorite };
+            if (OnlyFavoritesCheck.IsChecked == true) ApplyChannelFilter();
+        }
     }
 
-    private async void ChannelList_DoubleClick(object sender, System.Windows.Input.MouseButtonEventArgs e)
+    private async Task TuneChannelAsync(Channel channel)
+    {
+        await RunTvAsync(c => c.TuneChannelAsync(channel), $"Stil ind på {channel.Name}");
+        await RefreshStateAsync();
+    }
+
+    private async void ChannelList_DoubleClick(object sender, MouseButtonEventArgs e)
     {
         if (ChannelList.SelectedItem is Channel channel)
-            await RunTvAsync(async c => { await c.TuneChannelAsync(channel); await RefreshStateAsync(); },
-                $"Stil ind på {channel.Name}");
+            await TuneChannelAsync(channel);
     }
 
-    // ---------- Apps ----------
-
-    private async void RefreshApps_Click(object sender, RoutedEventArgs e)
+    private async void TuneSelected_Click(object sender, RoutedEventArgs e)
     {
-        if (_client is null) { SetStatus("TV er ikke konfigureret."); return; }
+        if (ChannelList.SelectedItem is Channel channel)
+            await TuneChannelAsync(channel);
+        else
+            SetStatus("Vælg en kanal i CHANNEL MATRIX først.");
+    }
+
+    // ---------- Apps (APP LAUNCHER) ----------
+
+    private async Task LoadAppsAsync()
+    {
+        if (_client is null) { SetStatus("TV er ikke konfigureret — brug PAR TV."); return; }
         try
         {
             var apps = await _client.GetApplicationsAsync();
             _apps.Clear();
             foreach (var app in apps) _apps.Add(app);
+            RenderAppGrid();
             SetStatus($"{_apps.Count} apps hentet.");
         }
         catch (Exception ex)
@@ -251,17 +410,97 @@ public partial class MainWindow : Window
         }
     }
 
-    private async void AppList_DoubleClick(object sender, System.Windows.Input.MouseButtonEventArgs e)
+    private void RenderAppGrid()
     {
-        if (AppList.SelectedItem is TvApplication app)
+        AppGrid.Children.Clear();
+        var search = AppSearchText?.Text.Trim() ?? "";
+        foreach (var app in _apps)
+        {
+            if (search.Length > 0 &&
+                !app.Label.Contains(search, StringComparison.CurrentCultureIgnoreCase)) continue;
+            var button = new Button
+            {
+                Content = app.Label,
+                Tag = app,
+                Style = (Style)FindResource("ConsoleButton"),
+                Height = 62,
+                Margin = new Thickness(4),
+                FontSize = 15
+            };
+            button.Click += AppButton_Click;
+            AppGrid.Children.Add(button);
+        }
+        if (_apps.Count == 0)
+        {
+            AppEmptyText.Text = "Ingen apps hentet endnu — tryk OPDATÉR.";
+            AppEmptyText.Visibility = Visibility.Visible;
+        }
+        else if (AppGrid.Children.Count == 0)
+        {
+            AppEmptyText.Text = "Ingen apps matcher søgningen.";
+            AppEmptyText.Visibility = Visibility.Visible;
+        }
+        else
+        {
+            AppEmptyText.Visibility = Visibility.Collapsed;
+        }
+    }
+
+    private async void RefreshApps_Click(object sender, RoutedEventArgs e) => await LoadAppsAsync();
+
+    private void AppSearchText_TextChanged(object sender, TextChangedEventArgs e)
+    {
+        if (AppGrid is not null) RenderAppGrid();
+    }
+
+    private async void AppButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is Button { Tag: TvApplication app })
             await RunTvAsync(c => c.LaunchApplicationAsync(app), $"Start {app.Label}");
     }
 
-    // ---------- Ambilight ----------
+    private async void AppShortcut_Click(object sender, RoutedEventArgs e)
+    {
+        var label = (string)((Button)sender).Tag;
+        if (_client is null) { SetStatus("TV er ikke konfigureret — brug PAR TV."); return; }
+        if (_apps.Count == 0) await LoadAppsAsync();
+        var app = _apps.FirstOrDefault(a => string.Equals(a.Label, label, StringComparison.OrdinalIgnoreCase))
+               ?? _apps.FirstOrDefault(a => a.Label.Contains(label, StringComparison.OrdinalIgnoreCase));
+        if (app is null)
+        {
+            SetStatus($"Appen {label} blev ikke fundet på TV'et — se APP LAUNCHER.");
+            return;
+        }
+        await RunTvAsync(c => c.LaunchApplicationAsync(app), $"Start {app.Label}");
+    }
+
+    // ---------- Ambilight (AMBILIGHT LAB) ----------
+
+    private async Task RefreshAmbilightTelemetryAsync()
+    {
+        if (_client is null)
+        {
+            AmbiTelePower.Text = "–";
+            AmbiTeleStyle.Text = "–";
+            AmbiTeleSetting.Text = "–";
+            return;
+        }
+        try
+        {
+            var current = await _client.GetAmbilightConfigurationAsync();
+            AmbiTelePower.Text = _ambilightOn ? "On" : "Off";
+            AmbiTeleStyle.Text = current.StyleName ?? "–";
+            AmbiTeleSetting.Text = current.MenuSetting ?? "–";
+        }
+        catch (Exception ex)
+        {
+            SetStatus($"Kunne ikke hente Ambilight-telemetri: {ex.Message}");
+        }
+    }
 
     private async void RefreshAmbilight_Click(object sender, RoutedEventArgs e)
     {
-        if (_client is null) { SetStatus("TV er ikke konfigureret."); return; }
+        if (_client is null) { SetStatus("TV er ikke konfigureret — brug PAR TV."); return; }
         try
         {
             _styles = await _client.GetAmbilightStylesAsync();
@@ -269,6 +508,7 @@ public partial class MainWindow : Window
             var current = await _client.GetAmbilightConfigurationAsync();
             AmbilightStyleCombo.SelectedItem = current.StyleName;
             UpdateAmbilightSettings(current.StyleName, current.MenuSetting);
+            await RefreshAmbilightTelemetryAsync();
             SetStatus("Ambilight-stile hentet.");
         }
         catch (Exception ex)
@@ -284,26 +524,53 @@ public partial class MainWindow : Window
         if (selected is not null) AmbilightSettingCombo.SelectedItem = selected;
     }
 
+    private void AmbilightStyleCombo_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (AmbilightStyleCombo.SelectedItem is string style)
+            UpdateAmbilightSettings(style, null);
+    }
+
     private async void ApplyAmbilight_Click(object sender, RoutedEventArgs e)
     {
         if (AmbilightStyleCombo.SelectedItem is string style &&
             AmbilightSettingCombo.SelectedItem is string setting)
         {
             await RunTvAsync(c => c.SetAmbilightStyleAsync(style, setting), $"Ambilight {style}/{setting}");
+            await RefreshAmbilightTelemetryAsync();
         }
         else
         {
-            SetStatus("Vælg stil og indstilling først (Opdatér stile).");
+            SetStatus("Vælg stil og indstilling først (OPDATÉR STILE).");
         }
     }
 
-    private bool _ambilightOn = true;
+    private async void AmbilightPowerOn_Click(object sender, RoutedEventArgs e)
+    {
+        _ambilightOn = true;
+        await RunTvAsync(c => c.SetAmbilightPowerAsync(true), "Ambilight strøm til");
+        await RefreshAmbilightTelemetryAsync();
+    }
 
-    private async void AmbilightPower_Click(object sender, RoutedEventArgs e)
+    private async void AmbilightPowerOff_Click(object sender, RoutedEventArgs e)
+    {
+        _ambilightOn = false;
+        await RunTvAsync(c => c.SetAmbilightPowerAsync(false), "Ambilight strøm fra");
+        await RefreshAmbilightTelemetryAsync();
+    }
+
+    private async void AmbiProfile_Click(object sender, RoutedEventArgs e)
+    {
+        var parts = ((string)((Button)sender).Tag).Split('|');
+        if (parts.Length != 2) return;
+        await RunTvAsync(c => c.SetAmbilightStyleAsync(parts[0], parts[1]), $"Ambilight {parts[0]}/{parts[1]}");
+        await RefreshAmbilightTelemetryAsync();
+    }
+
+    private async void AmbiRemoteToggle_Click(object sender, RoutedEventArgs e)
     {
         _ambilightOn = !_ambilightOn;
-        await RunTvAsync(c => c.SetAmbilightPowerAsync(_ambilightOn), "Ambilight strøm");
-        AmbilightPowerButton.Content = _ambilightOn ? "Ambilight: Til" : "Ambilight: Fra";
+        await RunTvAsync(c => c.SendKeyAsync(Keys.AmbilightOnOff), "Ambilight remote toggle");
+        await RefreshAmbilightTelemetryAsync();
     }
 
     // ---------- APK (ADB) ----------
@@ -331,92 +598,5 @@ public partial class MainWindow : Window
         if (_apkPath is null) { SetStatus("Vælg en APK først."); return; }
         var (_, message) = await _adb.InstallApkAsync(_apkPath);
         SetStatus(message);
-    }
-
-    // ---------- Parring (PIN) ----------
-
-    private async void StartPairing_Click(object sender, RoutedEventArgs e)
-    {
-        var host = PairHostText.Text.Trim();
-        if (host.Length == 0 && _config is not null) host = _config.Host;
-        if (host.Length == 0)
-        {
-            PairStatusText.Text = "Indtast TV-adressen først.";
-            return;
-        }
-
-        try
-        {
-            _pairingClient?.Dispose();
-            // Kendt certifikatpin for samme TV bæres med, så parringen ikke
-            // stille accepterer et ændret certifikat (TOFU gælder også her).
-            var knownPin = _config is not null && _config.Host == host
-                ? _config.PinnedFingerprint : null;
-            var anonConfig = new TvConfig(host, null, null, null, knownPin);
-            _pairingClient = new JointSpaceClient(anonConfig);
-            _pairing = new Pairing(_pairingClient);
-            PairStatusText.Text = "Sender pair/request — TV'et viser snart en PIN…";
-            _pairSession = await _pairing.BeginAsync();
-            PairStatusText.Text = $"PIN vises på TV'et nu — indtast de 4 cifre inden for {_pairSession.TimeoutSeconds} sek.";
-            PairPinText.IsEnabled = true;
-            ConfirmPairingButton.IsEnabled = true;
-            PairPinText.Focus();
-        }
-        catch (Exception ex)
-        {
-            PairStatusText.Text = $"Parring kunne ikke startes: {ex.Message}";
-            PairPinText.IsEnabled = false;
-            ConfirmPairingButton.IsEnabled = false;
-        }
-    }
-
-    private async void ConfirmPairing_Click(object sender, RoutedEventArgs e)
-    {
-        if (_pairing is null || _pairSession is null)
-        {
-            PairStatusText.Text = "Start parringen først.";
-            return;
-        }
-        var pin = PairPinText.Text.Trim();
-        try
-        {
-            var granted = await _pairing.GrantAsync(_pairSession, pin);
-            // Bevar evt. MAC-adresse fra den hidtidige konfiguration.
-            var saved = new TvConfig(granted.Host, _config?.MacAddress,
-                granted.Username, granted.AuthKey, granted.PinnedFingerprint);
-            saved.Save();
-            _config = saved;
-            _client?.Dispose();
-            _client = CreateClient(saved);
-            PairStatusText.Text = "Parret og gemt lokalt. App'en er nu forbundet til TV'et.";
-            SetStatus("Parret og gemt lokalt (appsettings.local.json).");
-            PairPinText.Text = "";
-            PairPinText.IsEnabled = false;
-            ConfirmPairingButton.IsEnabled = false;
-            _pairing = null;
-            _pairSession = null;
-            _pairingClient?.Dispose();
-            _pairingClient = null;
-            await RefreshStateAsync();
-        }
-        catch (Exception ex)
-        {
-            PairStatusText.Text = $"Parring fejlede: {ex.Message}";
-        }
-    }
-
-    private void ResetPin_Click(object sender, RoutedEventArgs e)
-    {
-        if (_config is null)
-        {
-            PairStatusText.Text = "Ingen konfiguration at nulstille pinnen for.";
-            return;
-        }
-        _config = _config.WithPinnedFingerprint(null);
-        _config.Save();
-        _client?.Dispose();
-        _client = CreateClient(_config);
-        PairStatusText.Text = "Certifikatpin nulstillet. Næste forbindelse pinner TV'ets certifikat igen — kun på betroet netværk.";
-        SetStatus("Certifikatpin nulstillet.");
     }
 }
