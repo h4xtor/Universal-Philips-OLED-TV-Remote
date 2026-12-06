@@ -79,7 +79,10 @@ public sealed class Pairing
         };
 
         // Grant kaldes med de midlertidige credentials (device-id + auth_key).
-        var grantConfig = new TvConfig(_client.Host, null, session.DeviceId, session.AuthKey);
+        // Certifikatpinnen fra den anonyme klient bæres med, så grant-kaldet
+        // bruger samme TOFU-handler som pair/request.
+        var grantConfig = new TvConfig(_client.Host, null, session.DeviceId, session.AuthKey,
+            _client.PinnedFingerprint);
         using var grantClient = _clientFactory(grantConfig);
         var result = await grantClient.SendRawAsync(HttpMethod.Post, secure: true,
             "pair/grant", body, useDigest: true, ct);
@@ -88,7 +91,8 @@ public sealed class Pairing
         if (error is not ("SUCCESS" or "SUCCESS_PAIRING"))
             throw new IOException(result?["error_text"]?.GetValue<string>() ?? "TV afviste PIN.");
 
-        return new TvConfig(_client.Host, null, session.DeviceId, session.AuthKey);
+        return new TvConfig(_client.Host, null, session.DeviceId, session.AuthKey,
+            grantClient.PinnedFingerprint ?? grantConfig.PinnedFingerprint);
     }
 
     /// <summary>Signatur: Base64( hex( HMAC-SHA1(secret, "timestamp+PIN") ) ) — som i Android-appen.</summary>

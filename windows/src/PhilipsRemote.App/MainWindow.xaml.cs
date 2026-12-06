@@ -10,7 +10,8 @@ namespace PhilipsRemote.App;
 
 public partial class MainWindow : Window
 {
-    private readonly JointSpaceClient? _client;
+    private JointSpaceClient? _client;
+    private TvConfig? _config;
     private readonly FavoritesStore _favorites;
     private readonly AdbService _adb = new();
     private readonly ObservableCollection<Channel> _channels = new();
@@ -19,6 +20,9 @@ public partial class MainWindow : Window
     private bool _muted;
     private bool _suppressVolumeEvent;
     private string? _apkPath;
+    private Pairing? _pairing;
+    private Pairing.PairSession? _pairSession;
+    private JointSpaceClient? _pairingClient;
 
     public MainWindow()
     {
@@ -36,16 +40,42 @@ public partial class MainWindow : Window
             // TV-adresse og credentials læses kun fra lokal konfiguration
             // (miljøvariabler eller appsettings.local.json) — aldrig fra repoet.
             var config = TvConfig.Load();
-            _client = new JointSpaceClient(config);
+            _config = config;
+            PairHostText.Text = config.Host;
+            _client = CreateClient(config);
             SetStatus($"Forbundet til TV på {config.Host} (lokal konfiguration).");
             _ = RefreshStateAsync();
         }
         catch (Exception ex)
         {
-            SetStatus($"Ingen TV-konfiguration: {ex.Message}");
+            SetStatus($"Ingen TV-konfiguration: {ex.Message} — brug fanen Parring.");
             TvStateText.Text = "TV: ikke konfigureret";
         }
     }
+
+    /// <summary>
+    /// Opret en klient med TOFU-pinning: ved første forbindelse gemmes TV'ets
+    /// certifikatfingeraftryk i den lokale konfiguration, så senere sikre kald
+    /// afviser et ændret certifikat, indtil pinnen nulstilles eksplicit.
+    /// </summary>
+    private JointSpaceClient CreateClient(TvConfig config) =>
+        new(config, fingerprint =>
+        {
+            try
+            {
+                // Gem kun pinnen, hvis denne klient stadig er den aktive
+                // konfiguration (ellers er der parret en ny i mellemtiden).
+                if (_config == config)
+                {
+                    _config = config.WithPinnedFingerprint(fingerprint);
+                    _config.Save();
+                }
+            }
+            catch (Exception ex)
+            {
+                SetStatus($"Kunne ikke gemme certifikatpin: {ex.Message}");
+            }
+        });
 
     // ---------- Hjælpere ----------
 
@@ -301,5 +331,92 @@ public partial class MainWindow : Window
         if (_apkPath is null) { SetStatus("Vælg en APK først."); return; }
         var (_, message) = await _adb.InstallApkAsync(_apkPath);
         SetStatus(message);
+    }
+
+    // ---------- Parring (PIN) ----------
+
+    private async void StartPairing_Click(object sender, RoutedEventArgs e)
+    {
+        var host = PairHostText.Text.Trim();
+        if (host.Length == 0 && _config is not null) host = _config.Host;
+        if (host.Length == 0)
+        {
+            PairStatusText.Text = "Indtast TV-adressen først.";
+            return;
+        }
+
+        try
+        {
+            _pairingClient?.Dispose();
+            // Kendt certifikatpin for samme TV bæres med, så parringen ikke
+            // stille accepterer et ændret certifikat (TOFU gælder også her).
+            var knownPin = _config is not null && _config.Host == host
+                ? _config.PinnedFingerprint : null;
+            var anonConfig = new TvConfig(host, null, null, null, knownPin);
+            _pairingClient = new JointSpaceClient(anonConfig);
+            _pairing = new Pairing(_pairingClient);
+            PairStatusText.Text = "Sender pair/request — TV'et viser snart en PIN…";
+            _pairSession = await _pairing.BeginAsync();
+            PairStatusText.Text = $"PIN vises på TV'et nu — indtast de 4 cifre inden for {_pairSession.TimeoutSeconds} sek.";
+            PairPinText.IsEnabled = true;
+            ConfirmPairingButton.IsEnabled = true;
+            PairPinText.Focus();
+        }
+        catch (Exception ex)
+        {
+            PairStatusText.Text = $"Parring kunne ikke startes: {ex.Message}";
+            PairPinText.IsEnabled = false;
+            ConfirmPairingButton.IsEnabled = false;
+        }
+    }
+
+    private async void ConfirmPairing_Click(object sender, RoutedEventArgs e)
+    {
+        if (_pairing is null || _pairSession is null)
+        {
+            PairStatusText.Text = "Start parringen først.";
+            return;
+        }
+        var pin = PairPinText.Text.Trim();
+        try
+        {
+            var granted = await _pairing.GrantAsync(_pairSession, pin);
+            // Bevar evt. MAC-adresse fra den hidtidige konfiguration.
+            var saved = new TvConfig(granted.Host, _config?.MacAddress,
+                granted.Username, granted.AuthKey, granted.PinnedFingerprint);
+            saved.Save();
+            _config = saved;
+            _client?.Dispose();
+            _client = CreateClient(saved);
+            PairStatusText.Text = "Parret og gemt lokalt. App'en er nu forbundet til TV'et.";
+            SetStatus("Parret og gemt lokalt (appsettings.local.json).");
+            PairPinText.Text = "";
+            PairPinText.IsEnabled = false;
+            ConfirmPairingButton.IsEnabled = false;
+            _pairing = null;
+            _pairSession = null;
+            _pairingClient?.Dispose();
+            _pairingClient = null;
+            await RefreshStateAsync();
+        }
+        catch (Exception ex)
+        {
+            PairStatusText.Text = $"Parring fejlede: {ex.Message}";
+        }
+    }
+
+    private void ResetPin_Click(object sender, RoutedEventArgs e)
+    {
+        if (_config is null)
+        {
+            PairStatusText.Text = "Ingen konfiguration at nulstille pinnen for.";
+            return;
+        }
+        _config = _config.WithPinnedFingerprint(null);
+        _config.Save();
+        _client?.Dispose();
+        _client = CreateClient(_config);
+        PairStatusText.Text = "Certifikatpin nulstillet. Næste forbindelse pinner TV'ets certifikat igen — kun på betroet netværk.";
+        SetStatus("Certifikatpin nulstillet.");
     }
 }

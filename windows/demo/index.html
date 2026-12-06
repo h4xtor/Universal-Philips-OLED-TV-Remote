@@ -64,7 +64,7 @@
 <body>
 <header>
   <h1>Philips OLED Fjernbetjening — demo</h1>
-  <p>Simuleret TV · ingen netværkskald · demoen spejler Windows-appens layout (fanerne Fjernbetjening, Kanaler, Apps, Ambilight og APK).</p>
+  <p>Simuleret TV · ingen netværkskald · demoen spejler Windows-appens layout (fanerne Fjernbetjening, Kanaler, Apps, Ambilight, Parring og APK).</p>
 </header>
 
 <div class="layout">
@@ -90,6 +90,7 @@
       <button data-tab="channels">Kanaler</button>
       <button data-tab="apps">Apps</button>
       <button data-tab="ambi">Ambilight</button>
+      <button data-tab="pairing">Parring</button>
       <button data-tab="apk">APK (ADB)</button>
     </div>
 
@@ -170,6 +171,20 @@
       </div>
       <button class="btn primary" id="ambiApply">Anvend Ambilight</button>
       <p class="note" style="margin-top:10px">Lyset omkring TV'et her på siden følger det valgte Ambilight-valg.</p>
+    </section>
+
+    <!-- Parring -->
+    <section class="tab" id="tab-pairing">
+      <p class="note">Par app'en med TV'et: TV'et viser en 4-cifret PIN, som indtastes her. I demoen er PIN'en 1234 — i den rigtige app gemmes credentials og TV'ets certifikatfingeraftryk kun lokalt.</p>
+      <div class="row">
+        <button class="btn primary" id="pairStart">Start parring (vis PIN på TV)</button>
+        <span id="pairState">Ikke parret endnu.</span>
+      </div>
+      <div class="row">
+        <label>PIN fra TV'et <input id="pairPin" maxlength="4" size="5" disabled></label>
+        <button class="btn" id="pairConfirm" disabled>Bekræft PIN og gem</button>
+      </div>
+      <p class="note">Certifikatpin (TOFU): ved første forbindelse gemmes TV'ets certifikatfingeraftryk; et ændret certifikat afvises, indtil pinnen nulstilles. I demoen er dette kun tekst — den rigtige app gør det via TOFU-handleren.</p>
     </section>
 
     <!-- APK -->
@@ -373,6 +388,26 @@ $("ambiPower").addEventListener("click", e => {
 $("ambiApply").addEventListener("click", () => {
   status(`Ambilight anvendt: ${state.ambiStyle} / ${state.ambiSetting} (simuleret).`);
   renderTv();
+});
+
+/* Parring (simuleret) */
+$("pairStart").addEventListener("click", () => {
+  $("pairState").textContent = "PIN vises på TV'et nu (simuleret PIN: 1234) — indtast den inden for 60 sek.";
+  $("pairPin").disabled = false;
+  $("pairConfirm").disabled = false;
+  $("pairPin").focus();
+  status("Parring startet (simuleret).");
+});
+$("pairConfirm").addEventListener("click", () => {
+  if ($("pairPin").value === "1234") {
+    $("pairState").textContent = "Parret og gemt lokalt (simuleret). App'en er nu forbundet til TV'et.";
+    $("pairPin").disabled = true;
+    $("pairConfirm").disabled = true;
+    status("Parret og gemt lokalt (simuleret).");
+  } else {
+    $("pairState").textContent = "Forkert PIN (simuleret) — prøv igen. Demo-PIN'en er 1234.";
+    status("Parring fejlede: forkert PIN (simuleret).");
+  }
 });
 
 /* APK (simuleret dialog) */

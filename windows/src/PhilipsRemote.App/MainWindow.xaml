@@ -151,6 +151,30 @@
                 </StackPanel>
             </TabItem>
 
+            <!-- ============ PARRING ============ -->
+            <TabItem Header="Parring">
+                <StackPanel Margin="10">
+                    <TextBlock TextWrapping="Wrap" Margin="0,0,0,10"
+                               Text="Par app'en med TV'et, så du kan få credentials uden at redigere filer. TV'et skal være tændt og vise en 4-cifret PIN, når du starter parringen. Credentials og TV'ets certifikatfingeraftryk gemmes kun lokalt (appsettings.local.json) — se PLAN.md."/>
+                    <TextBlock Text="TV-adresse (lokalt netværk):" Margin="0,0,0,4"/>
+                    <TextBox x:Name="PairHostText" Width="200" HorizontalAlignment="Left" Margin="0,0,0,8"/>
+                    <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+                        <Button Content="Start parring (vis PIN på TV)" Width="220" Height="34" Click="StartPairing_Click"/>
+                        <TextBlock x:Name="PairStatusText" Text="Ikke parret endnu." VerticalAlignment="Center" Margin="10,0,0,0" TextWrapping="Wrap"/>
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+                        <TextBlock Text="PIN fra TV'et:" VerticalAlignment="Center"/>
+                        <TextBox x:Name="PairPinText" Width="80" MaxLength="4" Margin="8,0,0,0" IsEnabled="False"/>
+                        <Button x:Name="ConfirmPairingButton" Content="Bekræft PIN og gem" Width="170" Height="34" Margin="8,0,0,0"
+                                IsEnabled="False" Click="ConfirmPairing_Click"/>
+                    </StackPanel>
+                    <Button Content="Nulstil certifikatpin (TOFU)" Width="220" Height="34" HorizontalAlignment="Left"
+                            Click="ResetPin_Click"/>
+                    <TextBlock TextWrapping="Wrap" Margin="0,10,0,0" Foreground="#9aa3af"
+                               Text="Nulstil kun pinnen, hvis du er sikker på, at TV-adressen er rigtig (fx efter udskiftning af TV'et). Næste forbindelse pinner TV'ets certifikat igen — gør det kun på dit eget, betroede netværk."/>
+                </StackPanel>
+            </TabItem>
+
             <!-- ============ APK (ADB) ============ -->
             <TabItem Header="APK (ADB)">
                 <StackPanel Margin="10">

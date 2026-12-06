@@ -18,16 +18,38 @@ public sealed class JointSpaceClient : IDisposable
 {
     private readonly TvConfig _config;
     private readonly HttpClient _http;
+    private readonly Action<string>? _onFirstUse;
+    private string? _pinnedFingerprint;
 
+    /// <summary>
+    /// Sikre kald (HTTPS 1926) går gennem TOFU-pinning, medmindre en handler
+    /// injiceres (simulatoren/test): TV'ets selvsignerede certifikat accepteres
+    /// kun, hvis fingeraftrykket matcher den gemte pin — eller pinner ved
+    /// første forbindelse, hvor fingeraftrykket gemmes via onFirstUse.
+    /// </summary>
     public JointSpaceClient(TvConfig config, HttpMessageHandler? handler = null)
+        : this(config, onFirstUse: null, handler)
+    {
+    }
+
+    public JointSpaceClient(TvConfig config, Action<string>? onFirstUse, HttpMessageHandler? handler = null)
     {
         PrivateIp.EnsurePrivate(config.Host);
         _config = config;
-        _http = new HttpClient(handler ?? new HttpClientHandler())
+        _onFirstUse = onFirstUse;
+        _http = new HttpClient(handler ?? TofuPinning.CreateHandler(
+            () => PinnedFingerprint,
+            fp => { _pinnedFingerprint = fp; _onFirstUse?.Invoke(fp); }))
         {
             Timeout = TimeSpan.FromSeconds(6)
         };
     }
+
+    /// <summary>
+    /// Fingeraftrykket af TV'ets certifikat: det, der blev pinnet ved første
+    /// forbindelse i denne klient, ellers det gemte fra konfigurationen.
+    /// </summary>
+    public string? PinnedFingerprint => _pinnedFingerprint ?? _config.PinnedFingerprint;
 
     public string Host => _config.Host;
     private string PlainBase => $"http://{_config.Host}:1925/6/";

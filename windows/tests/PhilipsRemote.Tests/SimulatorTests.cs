@@ -141,6 +141,20 @@ public class SimulatorTests
     }
 
     [Fact]
+    public async Task Parring_BevarerCertifikatpin()
+    {
+        var tv = new SimulatedTv();
+        var anon = new TvConfig(SimulatedTv.TestHost, null, null, null, "pinned-fingerprint-test");
+        using var anonClient = tv.CreateClient(anon);
+        var pairing = new Pairing(anonClient, tv.CreateClient);
+
+        var session = await pairing.BeginAsync();
+        var granted = await pairing.GrantAsync(session, tv.Handler.ExpectedPin);
+        Assert.Equal("pinned-fingerprint-test", granted.PinnedFingerprint);
+        Assert.Equal(session.DeviceId, granted.Username);
+    }
+
+    [Fact]
     public async Task Parring_ForkertPinAfvises()
     {
         var tv = new SimulatedTv();
