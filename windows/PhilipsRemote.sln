@@ -1,0 +1,50 @@
+﻿
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.0.31903.59
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "src", "src", "{94713C38-CBF9-4A5D-AD06-E770057E002A}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "PhilipsRemote.Core", "src\PhilipsRemote.Core\PhilipsRemote.Core.csproj", "{D88553BA-BBEE-46CF-8091-1123B224F47B}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "PhilipsRemote.Simulator", "src\PhilipsRemote.Simulator\PhilipsRemote.Simulator.csproj", "{8ECDF864-BAEB-4C2E-BF90-E97A13648B01}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "tests", "tests", "{E2A392D5-6475-426B-A95F-D743E4665B70}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "PhilipsRemote.Tests", "tests\PhilipsRemote.Tests\PhilipsRemote.Tests.csproj", "{6A25C61D-7340-4AE0-8BA3-386DA158853E}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "PhilipsRemote.App", "src\PhilipsRemote.App\PhilipsRemote.App.csproj", "{EDD1D88E-BE0D-400B-9342-BB5B8402595D}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{D88553BA-BBEE-46CF-8091-1123B224F47B}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{D88553BA-BBEE-46CF-8091-1123B224F47B}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{D88553BA-BBEE-46CF-8091-1123B224F47B}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{D88553BA-BBEE-46CF-8091-1123B224F47B}.Release|Any CPU.Build.0 = Release|Any CPU
+		{8ECDF864-BAEB-4C2E-BF90-E97A13648B01}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{8ECDF864-BAEB-4C2E-BF90-E97A13648B01}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{8ECDF864-BAEB-4C2E-BF90-E97A13648B01}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{8ECDF864-BAEB-4C2E-BF90-E97A13648B01}.Release|Any CPU.Build.0 = Release|Any CPU
+		{6A25C61D-7340-4AE0-8BA3-386DA158853E}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{6A25C61D-7340-4AE0-8BA3-386DA158853E}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{6A25C61D-7340-4AE0-8BA3-386DA158853E}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{6A25C61D-7340-4AE0-8BA3-386DA158853E}.Release|Any CPU.Build.0 = Release|Any CPU
+		{EDD1D88E-BE0D-400B-9342-BB5B8402595D}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{EDD1D88E-BE0D-400B-9342-BB5B8402595D}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{EDD1D88E-BE0D-400B-9342-BB5B8402595D}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{EDD1D88E-BE0D-400B-9342-BB5B8402595D}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(NestedProjects) = preSolution
+		{D88553BA-BBEE-46CF-8091-1123B224F47B} = {94713C38-CBF9-4A5D-AD06-E770057E002A}
+		{8ECDF864-BAEB-4C2E-BF90-E97A13648B01} = {94713C38-CBF9-4A5D-AD06-E770057E002A}
+		{6A25C61D-7340-4AE0-8BA3-386DA158853E} = {E2A392D5-6475-426B-A95F-D743E4665B70}
+		{EDD1D88E-BE0D-400B-9342-BB5B8402595D} = {94713C38-CBF9-4A5D-AD06-E770057E002A}
+	EndGlobalSection
+EndGlobal

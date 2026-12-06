@@ -1,0 +1,177 @@
+<Window x:Class="PhilipsRemote.App.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Philips OLED Fjernbetjening" Height="640" Width="520"
+        Background="#101216" Foreground="#F2F3F5">
+    <Grid Margin="12">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <TabControl Grid.Row="0" Background="#171a20" BorderBrush="#2a2e37">
+            <!-- ============ FJERNBETJENING ============ -->
+            <TabItem Header="Fjernbetjening">
+                <Grid Margin="10">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                    </Grid.RowDefinitions>
+
+                    <!-- Strøm + status -->
+                    <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="0,0,0,10">
+                        <Button x:Name="PowerButton" Content="⏻ Tænd / Standby" Width="150" Height="40"
+                                Click="PowerButton_Click"/>
+                        <Button x:Name="WakeButton" Content="Væk (WOL)" Width="90" Height="40" Margin="8,0,0,0"
+                                Click="WakeButton_Click"/>
+                        <TextBlock x:Name="TvStateText" Text="TV: ukendt" VerticalAlignment="Center" Margin="12,0,0,0"/>
+                    </StackPanel>
+
+                    <!-- Lyd -->
+                    <GroupBox Grid.Row="1" Header="Lyd" Margin="0,0,0,10">
+                        <StackPanel Orientation="Horizontal" Margin="6">
+                            <Button Content="🔉 −" Width="52" Height="34" Click="VolumeDown_Click"/>
+                            <Slider x:Name="VolumeSlider" Width="200" Minimum="0" Maximum="100" Margin="8,0,8,0"
+                                    VerticalAlignment="Center" ValueChanged="VolumeSlider_ValueChanged"/>
+                            <Button Content="🔊 +" Width="52" Height="34" Click="VolumeUp_Click"/>
+                            <Button x:Name="MuteButton" Content="🔇 Mute" Width="80" Height="34" Margin="8,0,0,0"
+                                    Click="MuteButton_Click"/>
+                            <TextBlock x:Name="VolumeText" Text="25" VerticalAlignment="Center" Margin="8,0,0,0"/>
+                        </StackPanel>
+                    </GroupBox>
+
+                    <!-- Kanal + kilde -->
+                    <GroupBox Grid.Row="2" Header="Kanal og kilde" Margin="0,0,0,10">
+                        <StackPanel Margin="6">
+                            <StackPanel Orientation="Horizontal">
+                                <Button Content="Kanal −" Width="80" Height="34" Click="ChannelDown_Click"/>
+                                <Button Content="Kanal +" Width="80" Height="34" Margin="8,0,0,0" Click="ChannelUp_Click"/>
+                                <TextBlock x:Name="ChannelText" Text="Kanal: –" VerticalAlignment="Center" Margin="12,0,0,0"/>
+                            </StackPanel>
+                            <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                                <Button Content="Live TV" Width="80" Height="34" Click="LiveTv_Click"/>
+                                <Button Content="HDMI 1" Width="70" Height="34" Margin="8,0,0,0" Click="Hdmi_Click" Tag="1"/>
+                                <Button Content="HDMI 2" Width="70" Height="34" Margin="8,0,0,0" Click="Hdmi_Click" Tag="2"/>
+                                <Button Content="HDMI 3" Width="70" Height="34" Margin="8,0,0,0" Click="Hdmi_Click" Tag="3"/>
+                                <Button Content="HDMI 4" Width="70" Height="34" Margin="8,0,0,0" Click="Hdmi_Click" Tag="4"/>
+                            </StackPanel>
+                        </StackPanel>
+                    </GroupBox>
+
+                    <!-- D-pad -->
+                    <GroupBox Grid.Row="3" Header="Navigation">
+                        <Grid HorizontalAlignment="Center" VerticalAlignment="Center" Margin="6">
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="52"/>
+                                <RowDefinition Height="52"/>
+                                <RowDefinition Height="52"/>
+                                <RowDefinition Height="52"/>
+                            </Grid.RowDefinitions>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="72"/>
+                                <ColumnDefinition Width="72"/>
+                                <ColumnDefinition Width="72"/>
+                            </Grid.ColumnDefinitions>
+                            <Button Grid.Row="0" Grid.Column="1" Content="▲" Click="Nav_Click" Tag="CursorUp"/>
+                            <Button Grid.Row="1" Grid.Column="0" Content="◀" Click="Nav_Click" Tag="CursorLeft"/>
+                            <Button Grid.Row="1" Grid.Column="1" Content="OK" FontWeight="Bold" Click="Nav_Click" Tag="Confirm"/>
+                            <Button Grid.Row="1" Grid.Column="2" Content="▶" Click="Nav_Click" Tag="CursorRight"/>
+                            <Button Grid.Row="2" Grid.Column="1" Content="▼" Click="Nav_Click" Tag="CursorDown"/>
+                            <Button Grid.Row="3" Grid.Column="0" Content="Tilbage" Click="Nav_Click" Tag="Back"/>
+                            <Button Grid.Row="3" Grid.Column="1" Content="Hjem" Click="Nav_Click" Tag="Home"/>
+                            <Button Grid.Row="3" Grid.Column="2" Content="Guide" Click="Nav_Click" Tag="Guide"/>
+                        </Grid>
+                    </GroupBox>
+                </Grid>
+            </TabItem>
+
+            <!-- ============ KANALER ============ -->
+            <TabItem Header="Kanaler">
+                <Grid Margin="10">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                    </Grid.RowDefinitions>
+                    <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+                        <Button Content="Opdatér kanaler" Width="130" Height="32" Click="RefreshChannels_Click"/>
+                        <CheckBox x:Name="OnlyFavoritesCheck" Content="Vis kun favoritter" VerticalAlignment="Center"
+                                  Margin="12,0,0,0" Checked="FavoritesFilter_Changed" Unchecked="FavoritesFilter_Changed"/>
+                    </StackPanel>
+                    <ListBox x:Name="ChannelList" Grid.Row="1" MouseDoubleClick="ChannelList_DoubleClick">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate>
+                                <StackPanel Orientation="Horizontal">
+                                    <CheckBox IsChecked="{Binding IsFavorite}" VerticalAlignment="Center"
+                                              Checked="Favorite_Changed" Unchecked="Favorite_Changed"/>
+                                    <TextBlock Text="{Binding Preset}" Width="36" VerticalAlignment="Center"/>
+                                    <TextBlock Text="{Binding Name}" VerticalAlignment="Center"/>
+                                </StackPanel>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                </Grid>
+            </TabItem>
+
+            <!-- ============ APPS ============ -->
+            <TabItem Header="Apps">
+                <Grid Margin="10">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                    </Grid.RowDefinitions>
+                    <Button Content="Opdatér apps" Width="120" Height="32" HorizontalAlignment="Left"
+                            Margin="0,0,0,8" Click="RefreshApps_Click"/>
+                    <ListBox x:Name="AppList" Grid.Row="1" MouseDoubleClick="AppList_DoubleClick">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate>
+                                <TextBlock Text="{Binding Label}"/>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                </Grid>
+            </TabItem>
+
+            <!-- ============ AMBILIGHT ============ -->
+            <TabItem Header="Ambilight">
+                <StackPanel Margin="10">
+                    <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
+                        <Button x:Name="AmbilightPowerButton" Content="Ambilight: Til" Width="130" Height="36"
+                                Click="AmbilightPower_Click"/>
+                        <Button Content="Opdatér stile" Width="110" Height="36" Margin="8,0,0,0"
+                                Click="RefreshAmbilight_Click"/>
+                    </StackPanel>
+                    <TextBlock Text="Stil:" Margin="0,0,0,4"/>
+                    <ComboBox x:Name="AmbilightStyleCombo" Width="260" HorizontalAlignment="Left" Margin="0,0,0,10"/>
+                    <TextBlock Text="Indstilling:" Margin="0,0,0,4"/>
+                    <ComboBox x:Name="AmbilightSettingCombo" Width="260" HorizontalAlignment="Left" Margin="0,0,0,14"/>
+                    <Button Content="Anvend Ambilight" Width="150" Height="36" HorizontalAlignment="Left"
+                            Click="ApplyAmbilight_Click"/>
+                </StackPanel>
+            </TabItem>
+
+            <!-- ============ APK (ADB) ============ -->
+            <TabItem Header="APK (ADB)">
+                <StackPanel Margin="10">
+                    <TextBlock TextWrapping="Wrap" Margin="0,0,0,10"
+                               Text="Overfør eller installér en APK på en Android-enhed via ADB. Kræver en godkendt ADB-forbindelse (USB-debugging slået til og computeren godkendt på enheden). Funktionen er forberedt og skal testes mod fysisk enhed — se PLAN.md."/>
+                    <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+                        <Button Content="Vælg APK…" Width="110" Height="34" Click="PickApk_Click"/>
+                        <TextBlock x:Name="ApkPathText" Text="Ingen fil valgt" VerticalAlignment="Center" Margin="10,0,0,0"/>
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+                        <Button Content="Tjek ADB-forbindelse" Width="160" Height="34" Click="CheckAdb_Click"/>
+                        <TextBlock x:Name="AdbStatusText" Text="ADB: ikke tjekket" VerticalAlignment="Center" Margin="10,0,0,0"/>
+                    </StackPanel>
+                    <Button x:Name="InstallApkButton" Content="Installér APK" Width="130" Height="38"
+                            HorizontalAlignment="Left" IsEnabled="False" Click="InstallApk_Click"/>
+                </StackPanel>
+            </TabItem>
+        </TabControl>
+
+        <StatusBar Grid.Row="1" Margin="0,8,0,0" Background="#171a20">
+            <TextBlock x:Name="StatusText" Text="Klar."/>
+        </StatusBar>
+    </Grid>
+</Window>

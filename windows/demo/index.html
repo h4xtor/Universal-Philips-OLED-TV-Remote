@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="da">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Philips OLED Fjernbetjening — Demo (simuleret TV)</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin:0; font-family:"Segoe UI", system-ui, sans-serif; background:#0b0d10; color:#f2f3f5; }
+  header { padding:14px 18px 6px; }
+  header h1 { font-size:19px; margin:0 0 2px; }
+  header p { margin:0; color:#9aa3af; font-size:13px; }
+  .layout { display:flex; gap:18px; flex-wrap:wrap; padding:12px 18px 20px; align-items:flex-start; }
+  /* ---------- TV-mock ---------- */
+  .tv-wrap { flex:0 0 340px; }
+  .tv {
+    position:relative; height:210px; border-radius:10px; background:#05070a;
+    border:3px solid #262a31; overflow:hidden; transition:box-shadow .5s;
+  }
+  .tv .screen { position:absolute; inset:0; display:flex; flex-direction:column;
+    align-items:center; justify-content:center; gap:6px; text-align:center; padding:10px; }
+  .tv.off .screen { opacity:.12; }
+  .tv .big { font-size:22px; font-weight:600; }
+  .tv .small { font-size:13px; color:#9aa3af; }
+  .tv .vol { position:absolute; top:8px; right:12px; font-size:13px; color:#ffd479; }
+  .tv .focus { outline:2px solid #4da3ff; border-radius:6px; padding:2px 10px; }
+  .tv .menu { display:flex; gap:8px; margin-top:6px; }
+  .tv .menu span { background:#1b1f26; border:1px solid #2c313a; border-radius:6px; padding:3px 9px; font-size:12px; }
+  /* ---------- Panel ---------- */
+  .panel { flex:1 1 380px; max-width:520px; background:#14171d; border:1px solid #262a31; border-radius:12px; }
+  .tabs { display:flex; flex-wrap:wrap; gap:2px; border-bottom:1px solid #262a31; padding:8px 8px 0; }
+  .tabs button { background:transparent; color:#c7cdd6; border:1px solid transparent; border-bottom:none;
+    padding:8px 12px; border-radius:8px 8px 0 0; cursor:pointer; font-size:14px; }
+  .tabs button.active { background:#1b1f26; color:#fff; border-color:#262a31; }
+  .tab { display:none; padding:14px; }
+  .tab.active { display:block; }
+  .row { display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:12px; }
+  button.btn { background:#232833; color:#f2f3f5; border:1px solid #333947; border-radius:8px;
+    padding:9px 13px; cursor:pointer; font-size:14px; }
+  button.btn:hover { background:#2b3140; }
+  button.btn:active { transform:scale(.97); }
+  button.btn.primary { background:#2f6fd0; border-color:#2f6fd0; }
+  fieldset { border:1px solid #2a2f3a; border-radius:10px; margin:0 0 12px; padding:10px 12px 12px; }
+  legend { color:#9aa3af; font-size:12px; padding:0 6px; }
+  input[type=range] { flex:1; min-width:120px; }
+  .dpad { display:grid; grid-template-columns:repeat(3,64px); gap:6px; justify-content:center; }
+  .dpad button { height:46px; font-size:16px; }
+  .list { list-style:none; margin:0; padding:0; }
+  .list li { display:flex; align-items:center; gap:10px; padding:8px 10px; border:1px solid #262a31;
+    border-radius:8px; margin-bottom:6px; cursor:pointer; background:#171b21; }
+  .list li:hover { background:#1d222b; }
+  .list .preset { color:#9aa3af; width:28px; }
+  .star { margin-left:auto; font-size:17px; color:#5b636e; background:none; border:none; cursor:pointer; }
+  .star.on { color:#ffd479; }
+  select { background:#232833; color:#f2f3f5; border:1px solid #333947; border-radius:8px; padding:8px; }
+  .status { padding:10px 18px; color:#9aa3af; font-size:13px; border-top:1px solid #1d2129; }
+  .dialog-back { position:fixed; inset:0; background:rgba(0,0,0,.6); display:none; align-items:center; justify-content:center; }
+  .dialog-back.show { display:flex; }
+  .dialog { background:#171b21; border:1px solid #333947; border-radius:12px; padding:18px; width:320px; }
+  progress { width:100%; height:14px; }
+  .note { font-size:12.5px; color:#9aa3af; line-height:1.5; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Philips OLED Fjernbetjening — demo</h1>
+  <p>Simuleret TV · ingen netværkskald · demoen spejler Windows-appens layout (fanerne Fjernbetjening, Kanaler, Apps, Ambilight og APK).</p>
+</header>
+
+<div class="layout">
+  <!-- TV -->
+  <div class="tv-wrap">
+    <div class="tv" id="tv">
+      <div class="screen">
+        <div class="vol" id="tvVol">🔊 25</div>
+        <div class="big" id="tvMain">Nordlys</div>
+        <div class="small" id="tvSub">Kanal 1 · Live TV</div>
+        <div class="menu" id="tvMenu">
+          <span data-nav="0" class="focus">Hjem</span><span data-nav="1">Guide</span><span data-nav="2">Apps</span><span data-nav="3">Indstillinger</span>
+        </div>
+      </div>
+    </div>
+    <p class="note" style="margin-top:8px">TV'et her er kun en simulation. Pile/OK på fjernbetjeningen flytter fokus på TV-menuen.</p>
+  </div>
+
+  <!-- Panel -->
+  <div class="panel">
+    <div class="tabs" id="tabs">
+      <button data-tab="remote" class="active">Fjernbetjening</button>
+      <button data-tab="channels">Kanaler</button>
+      <button data-tab="apps">Apps</button>
+      <button data-tab="ambi">Ambilight</button>
+      <button data-tab="apk">APK (ADB)</button>
+    </div>
+
+    <!-- Fjernbetjening -->
+    <section class="tab active" id="tab-remote">
+      <div class="row">
+        <button class="btn primary" id="powerBtn">⏻ Tænd / Standby</button>
+        <button class="btn" id="wolBtn">Væk (WOL)</button>
+        <span id="powerState">TV: tændt</span>
+      </div>
+      <fieldset>
+        <legend>Lyd</legend>
+        <div class="row" style="margin:0">
+          <button class="btn" id="volDown">🔉 −</button>
+          <input type="range" id="volSlider" min="0" max="100" value="25">
+          <button class="btn" id="volUp">🔊 +</button>
+          <button class="btn" id="muteBtn">🔇 Mute</button>
+          <span id="volVal">25</span>
+        </div>
+      </fieldset>
+      <fieldset>
+        <legend>Kanal og kilde</legend>
+        <div class="row">
+          <button class="btn" id="chDown">Kanal −</button>
+          <button class="btn" id="chUp">Kanal +</button>
+          <span id="chLabel">Kanal: 1 · Nordlys</span>
+        </div>
+        <div class="row" style="margin:0">
+          <button class="btn source" data-src="Live TV">Live TV</button>
+          <button class="btn source" data-src="HDMI 1">HDMI 1</button>
+          <button class="btn source" data-src="HDMI 2">HDMI 2</button>
+          <button class="btn source" data-src="HDMI 3">HDMI 3</button>
+          <button class="btn source" data-src="HDMI 4">HDMI 4</button>
+        </div>
+      </fieldset>
+      <fieldset>
+        <legend>Navigation</legend>
+        <div class="dpad">
+          <span></span><button class="btn" data-navkey="up">▲</button><span></span>
+          <button class="btn" data-navkey="left">◀</button>
+          <button class="btn" data-navkey="ok" style="font-weight:700">OK</button>
+          <button class="btn" data-navkey="right">▶</button>
+          <span></span><button class="btn" data-navkey="down">▼</button><span></span>
+          <button class="btn" data-navkey="back">Tilbage</button>
+          <button class="btn" data-navkey="home">Hjem</button>
+          <button class="btn" data-navkey="guide">Guide</button>
+        </div>
+      </fieldset>
+    </section>
+
+    <!-- Kanaler -->
+    <section class="tab" id="tab-channels">
+      <div class="row">
+        <label><input type="checkbox" id="favOnly"> Vis kun favoritter</label>
+        <span class="note">Klik på en kanal for at stille ind · stjernen sætter favorit</span>
+      </div>
+      <ul class="list" id="channelList"></ul>
+    </section>
+
+    <!-- Apps -->
+    <section class="tab" id="tab-apps">
+      <ul class="list" id="appList"></ul>
+      <p class="note">Klik på en app for at starte den på det simulerede TV.</p>
+    </section>
+
+    <!-- Ambilight -->
+    <section class="tab" id="tab-ambi">
+      <div class="row">
+        <button class="btn" id="ambiPower">Ambilight: Til</button>
+      </div>
+      <div class="row">
+        <label>Stil <select id="ambiStyle">
+          <option value="FOLLOW_VIDEO">FOLLOW_VIDEO</option>
+          <option value="FOLLOW_AUDIO">FOLLOW_AUDIO</option>
+          <option value="Lounge light">Lounge light</option>
+        </select></label>
+        <label>Indstilling <select id="ambiSetting"></select></label>
+      </div>
+      <button class="btn primary" id="ambiApply">Anvend Ambilight</button>
+      <p class="note" style="margin-top:10px">Lyset omkring TV'et her på siden følger det valgte Ambilight-valg.</p>
+    </section>
+
+    <!-- APK -->
+    <section class="tab" id="tab-apk">
+      <p class="note">Overfør eller installér en APK via en godkendt ADB-forbindelse. I demoen er hele forløbet simuleret — i den rigtige app kræver det en fysisk enhed (se PLAN.md).</p>
+      <div class="row">
+        <button class="btn" id="pickApk">Vælg APK…</button>
+        <span id="apkName">Ingen fil valgt</span>
+      </div>
+      <div class="row">
+        <button class="btn" id="checkAdb">Tjek ADB-forbindelse</button>
+        <span id="adbState">ADB: ikke tjekket</span>
+      </div>
+      <button class="btn primary" id="installApk" disabled>Installér APK</button>
+    </section>
+  </div>
+</div>
+
+<div class="status" id="status">Klar. Alt her er simuleret.</div>
+
+<!-- Simuleret APK-dialog -->
+<div class="dialog-back" id="apkDialog">
+  <div class="dialog">
+    <h3 style="margin:0 0 8px">Installerer APK (simuleret)</h3>
+    <p class="note" id="apkDialogText">Sender fil til enhed…</p>
+    <progress id="apkProgress" value="0" max="100"></progress>
+    <div class="row" style="margin-top:12px; justify-content:flex-end">
+      <button class="btn" id="apkDialogClose" disabled>Luk</button>
+    </div>
+  </div>
+</div>
+
+<script>
+"use strict";
+const state = {
+  on: true, volume: 25, muted: false,
+  channels: [
+    { ccid: 101, preset: 1, name: "Nordlys", fav: true },
+    { ccid: 102, preset: 2, name: "Kanal Vest", fav: false },
+    { ccid: 103, preset: 3, name: "Filmkanalen", fav: true },
+    { ccid: 104, preset: 4, name: "Sport Live", fav: false },
+    { ccid: 105, preset: 5, name: "Børnekanalen", fav: false }
+  ],
+  chIdx: 0, source: "Live TV", navIdx: 0,
+  apps: ["Streamingtjeneste", "Musik", "Fotoalbum"],
+  ambiOn: true, ambiStyle: "FOLLOW_VIDEO", ambiSetting: "NATURAL",
+  adbOk: false, apk: null
+};
+const ambiSettings = {
+  "FOLLOW_VIDEO": ["NATURAL", "GAME", "VIVID"],
+  "FOLLOW_AUDIO": ["ENERGY_ADAPTIVE_BRIGHTNESS", "PARTY"],
+  "Lounge light": ["HOT_LAVA", "DEEP_WATER"]
+};
+const ambiColors = {
+  "NATURAL": "rgba(90,160,255,.55)", "GAME": "rgba(255,90,200,.55)", "VIVID": "rgba(255,140,40,.6)",
+  "ENERGY_ADAPTIVE_BRIGHTNESS": "rgba(80,255,170,.5)", "PARTY": "rgba(200,90,255,.6)",
+  "HOT_LAVA": "rgba(255,70,30,.6)", "DEEP_WATER": "rgba(30,110,255,.6)"
+};
+const $ = id => document.getElementById(id);
+const status = msg => { $("status").textContent = msg; };
+
+function renderTv() {
+  const tv = $("tv");
+  tv.classList.toggle("off", !state.on);
+  const ch = state.channels[state.chIdx];
+  $("tvMain").textContent = state.source === "Live TV" ? ch.name : state.source;
+  $("tvSub").textContent = state.source === "Live TV"
+    ? `Kanal ${ch.preset} · Live TV` : `Kilde: ${state.source}`;
+  $("tvVol").textContent = state.muted ? "🔇 Mute" : `🔊 ${state.volume}`;
+  $("powerState").textContent = state.on ? "TV: tændt" : "TV: standby";
+  document.querySelectorAll("#tvMenu span").forEach((el, i) =>
+    el.classList.toggle("focus", i === state.navIdx));
+  const glow = state.ambiOn && state.on ? ambiColors[state.ambiSetting] : "transparent";
+  tv.style.boxShadow = `0 0 46px 10px ${glow}`;
+  $("chLabel").textContent = `Kanal: ${ch.preset} · ${ch.name}`;
+  $("volVal").textContent = state.volume;
+  $("volSlider").value = state.volume;
+}
+function renderChannels() {
+  const ul = $("channelList");
+  ul.innerHTML = "";
+  state.channels.forEach((ch, i) => {
+    if ($("favOnly").checked && !ch.fav) return;
+    const li = document.createElement("li");
+    li.innerHTML = `<span class="preset">${ch.preset}</span><span>${ch.name}</span>
+      <button class="star ${ch.fav ? "on" : ""}" title="Favorit">★</button>`;
+    li.querySelector(".star").addEventListener("click", ev => {
+      ev.stopPropagation();
+      ch.fav = !ch.fav;
+      status(`Favorit ${ch.fav ? "sat" : "fjernet"}: ${ch.name} (kun lokalt i demoen).`);
+      renderChannels();
+    });
+    li.addEventListener("click", () => {
+      state.chIdx = i; state.source = "Live TV"; state.on = true;
+      status(`Stillede ind på ${ch.preset} · ${ch.name} (simuleret).`);
+      renderTv();
+    });
+    ul.appendChild(li);
+  });
+}
+function renderApps() {
+  const ul = $("appList");
+  ul.innerHTML = "";
+  state.apps.forEach(name => {
+    const li = document.createElement("li");
+    li.textContent = name;
+    li.addEventListener("click", () => {
+      state.on = true; state.source = name;
+      status(`Startede appen ${name} (simuleret).`);
+      renderTv();
+    });
+    ul.appendChild(li);
+  });
+}
+function renderAmbiSettings() {
+  const sel = $("ambiSetting");
+  sel.innerHTML = "";
+  ambiSettings[state.ambiStyle].forEach(s => {
+    const o = document.createElement("option");
+    o.value = s; o.textContent = s;
+    if (s === state.ambiSetting) o.selected = true;
+    sel.appendChild(o);
+  });
+}
+
+/* Tabs */
+$("tabs").addEventListener("click", e => {
+  const btn = e.target.closest("button[data-tab]");
+  if (!btn) return;
+  document.querySelectorAll("#tabs button").forEach(b => b.classList.toggle("active", b === btn));
+  document.querySelectorAll(".tab").forEach(t => t.classList.toggle("active", t.id === "tab-" + btn.dataset.tab));
+});
+
+/* Fjernbetjening */
+$("powerBtn").addEventListener("click", () => {
+  state.on = !state.on;
+  status(state.on ? "TV tændt (simuleret)." : "TV på standby (simuleret).");
+  renderTv();
+});
+$("wolBtn").addEventListener("click", () => {
+  state.on = true;
+  status("Wake-on-LAN sendt, TV svarede på probe (simuleret).");
+  renderTv();
+});
+const setVolume = v => {
+  state.volume = Math.max(0, Math.min(100, v));
+  if (state.volume > 0) state.muted = false;
+  status(`Lydstyrke ${state.volume} (simuleret).`);
+  renderTv();
+};
+$("volUp").addEventListener("click", () => setVolume(state.volume + 5));
+$("volDown").addEventListener("click", () => setVolume(state.volume - 5));
+$("volSlider").addEventListener("input", e => setVolume(+e.target.value));
+$("muteBtn").addEventListener("click", () => {
+  state.muted = !state.muted;
+  status(state.muted ? "Mute til (simuleret)." : "Mute fra (simuleret).");
+  renderTv();
+});
+const stepChannel = d => {
+  state.chIdx = (state.chIdx + d + state.channels.length) % state.channels.length;
+  state.source = "Live TV"; state.on = true;
+  const ch = state.channels[state.chIdx];
+  status(`Kanal ${ch.preset} · ${ch.name} (simuleret).`);
+  renderTv();
+};
+$("chUp").addEventListener("click", () => stepChannel(1));
+$("chDown").addEventListener("click", () => stepChannel(-1));
+document.querySelectorAll(".source").forEach(b => b.addEventListener("click", () => {
+  state.source = b.dataset.src; state.on = true;
+  status(`Kilde: ${state.source} (simuleret).`);
+  renderTv();
+}));
+document.querySelectorAll("[data-navkey]").forEach(b => b.addEventListener("click", () => {
+  const k = b.dataset.navkey;
+  if (k === "left") state.navIdx = (state.navIdx + 3) % 4;
+  if (k === "right") state.navIdx = (state.navIdx + 1) % 4;
+  if (k === "up" || k === "down") status(`Pil ${k === "up" ? "op" : "ned"} (simuleret).`);
+  if (k === "ok") status(`OK på "${document.querySelectorAll("#tvMenu span")[state.navIdx].textContent}" (simuleret).`);
+  if (k === "back") status("Tilbage (simuleret).");
+  if (k === "home") { state.navIdx = 0; status("Hjem (simuleret)."); }
+  if (k === "guide") status("Guide åbnet (simuleret).");
+  renderTv();
+}));
+
+/* Kanaler */
+$("favOnly").addEventListener("change", renderChannels);
+
+/* Ambilight */
+$("ambiStyle").addEventListener("change", e => {
+  state.ambiStyle = e.target.value;
+  state.ambiSetting = ambiSettings[state.ambiStyle][0];
+  renderAmbiSettings();
+});
+$("ambiSetting").addEventListener("change", e => { state.ambiSetting = e.target.value; });
+$("ambiPower").addEventListener("click", e => {
+  state.ambiOn = !state.ambiOn;
+  e.target.textContent = state.ambiOn ? "Ambilight: Til" : "Ambilight: Fra";
+  status(`Ambilight ${state.ambiOn ? "tændt" : "slukket"} (simuleret).`);
+  renderTv();
+});
+$("ambiApply").addEventListener("click", () => {
+  status(`Ambilight anvendt: ${state.ambiStyle} / ${state.ambiSetting} (simuleret).`);
+  renderTv();
+});
+
+/* APK (simuleret dialog) */
+$("pickApk").addEventListener("click", () => {
+  state.apk = "min-app.apk";
+  $("apkName").textContent = state.apk + " (simuleret filvalg)";
+  $("installApk").disabled = !state.adbOk;
+  status("APK valgt (simuleret).");
+});
+$("checkAdb").addEventListener("click", () => {
+  state.adbOk = true;
+  $("adbState").textContent = "ADB: 1 godkendt enhed fundet (simuleret)";
+  $("installApk").disabled = !state.apk;
+  status("ADB-forbindelse OK (simuleret).");
+});
+$("installApk").addEventListener("click", () => {
+  const dlg = $("apkDialog"), bar = $("apkProgress"), txt = $("apkDialogText"), close = $("apkDialogClose");
+  dlg.classList.add("show");
+  close.disabled = true;
+  bar.value = 0;
+  txt.textContent = "Sender " + state.apk + " til enheden…";
+  let p = 0;
+  const timer = setInterval(() => {
+    p += 20;
+    bar.value = p;
+    if (p === 60) txt.textContent = "Installerer på enheden…";
+    if (p >= 100) {
+      clearInterval(timer);
+      txt.textContent = "APK installeret (simuleret). På en rigtig enhed kræver dette en godkendt ADB-forbindelse.";
+      close.disabled = false;
+      status("APK installeret (simuleret).");
+    }
+  }, 350);
+});
+$("apkDialogClose").addEventListener("click", () => $("apkDialog").classList.remove("show"));
+
+renderChannels();
+renderApps();
+renderAmbiSettings();
+renderTv();
+</script>
+</body>
+</html>
