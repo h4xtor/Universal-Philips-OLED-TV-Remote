@@ -10,7 +10,7 @@ namespace PhilipsRemote.Core.JointSpace;
 /// Signaturen er Base64 af hex-strengen af HMAC-SHA1 over "timestamp+PIN" med
 /// JointSpace-fællessecret'en fra den eksisterende offentlige kodebase.
 /// Efter grant bruges (device-id, auth_key) som Digest-credentials.
-/// Parring kan kun verificeres mod et fysisk TV — se PLAN.md.
+/// Parring kan kun verificeres mod et fysisk TV.
 /// </summary>
 public sealed class Pairing
 {

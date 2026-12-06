@@ -6,7 +6,7 @@ namespace PhilipsRemote.App;
 /// <summary>
 /// Forberedt ADB-integration til APK-fanen: finder adb, tjekker godkendte
 /// enheder og installerer en APK med `adb install -r`.
-/// SKAL testes mod en fysisk enhed med godkendt ADB-forbindelse — se PLAN.md.
+/// SKAL testes mod en fysisk enhed med godkendt ADB-forbindelse.
 /// </summary>
 public sealed class AdbService
 {

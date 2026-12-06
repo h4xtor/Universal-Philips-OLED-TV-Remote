@@ -155,7 +155,7 @@
             <TabItem Header="Parring">
                 <StackPanel Margin="10">
                     <TextBlock TextWrapping="Wrap" Margin="0,0,0,10"
-                               Text="Par app'en med TV'et, så du kan få credentials uden at redigere filer. TV'et skal være tændt og vise en 4-cifret PIN, når du starter parringen. Credentials og TV'ets certifikatfingeraftryk gemmes kun lokalt (appsettings.local.json) — se PLAN.md."/>
+                               Text="Par app'en med TV'et, så du kan få credentials uden at redigere filer. TV'et skal være tændt og vise en 4-cifret PIN, når du starter parringen. Credentials og TV'ets certifikatfingeraftryk gemmes kun lokalt (appsettings.local.json)."/>
                     <TextBlock Text="TV-adresse (lokalt netværk):" Margin="0,0,0,4"/>
                     <TextBox x:Name="PairHostText" Width="200" HorizontalAlignment="Left" Margin="0,0,0,8"/>
                     <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
@@ -179,7 +179,7 @@
             <TabItem Header="APK (ADB)">
                 <StackPanel Margin="10">
                     <TextBlock TextWrapping="Wrap" Margin="0,0,0,10"
-                               Text="Overfør eller installér en APK på en Android-enhed via ADB. Kræver en godkendt ADB-forbindelse (USB-debugging slået til og computeren godkendt på enheden). Funktionen er forberedt og skal testes mod fysisk enhed — se PLAN.md."/>
+                               Text="Overfør eller installér en APK på en Android-enhed via ADB. Kræver en godkendt ADB-forbindelse (USB-debugging slået til og computeren godkendt på enheden). Funktionen er forberedt og skal testes mod fysisk enhed."/>
                     <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
                         <Button Content="Vælg APK…" Width="110" Height="34" Click="PickApk_Click"/>
                         <TextBlock x:Name="ApkPathText" Text="Ingen fil valgt" VerticalAlignment="Center" Margin="10,0,0,0"/>

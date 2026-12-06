@@ -133,7 +133,7 @@ public partial class MainWindow : Window
         try
         {
             var woke = await _client.WakeAsync();
-            SetStatus(woke ? "TV vågnede (WOL + probe)." : "WOL sendt, men TV svarede ikke på probe — se PLAN.md om fysisk test.");
+            SetStatus(woke ? "TV vågnede (WOL + probe)." : "WOL sendt, men TV svarede ikke på probe.");
         }
         catch (Exception ex)
         {
