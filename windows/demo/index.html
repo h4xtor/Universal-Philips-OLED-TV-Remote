@@ -232,7 +232,7 @@
   <header>
     <div>
       <h1>Stuekonsol<span class="demo-badge">DEMO · SIMULERET TV</span></h1>
-      <div class="sub">PHILIPS OLED&nbsp; ·&nbsp; JOINTSPACE&nbsp; ·&nbsp; LAN ONLY</div>
+      <div class="sub">PHILIPS OLED&nbsp; ·&nbsp; JOINTSPACE&nbsp; ·&nbsp; SIMULERET</div>
     </div>
     <div class="online">
       <div><span class="dot" id="onlineDot"></span><span class="on" id="onlineText">ONLINE</span></div>
@@ -364,7 +364,7 @@
   <!-- ===== TV-GUIDE ===== -->
   <section class="tab" id="tab-guide">
     <div class="panel" style="margin-top:8px">
-      <div><div class="ptitle">TV-GUIDE · LIVE</div>
+      <div><div class="ptitle">TV-GUIDE</div>
         <div class="psub">Tryk på en kanal for at skifte til den · tryk MERE for at læse om udsendelsen · sæt påmindelse, så demoen siger til, når den starter</div></div>
       <div class="guide-controls">
         <input type="text" id="guideSearch" placeholder="Søg i titler og beskrivelser…" autocomplete="off">
@@ -396,7 +396,7 @@
       </div>
       <div class="grid-wrap" id="gridWrap"><div class="grid-inner" id="gridInner"></div></div>
       <div class="guide-meta">
-        <span class="src" id="guideSrc">Henter guide…</span>
+        <span class="src" id="guideSrc">Indlæser snapshot…</span>
         <button id="guideRefresh">OPDATÉR GUIDE</button>
       </div>
       <div id="guideList" style="margin-top:6px;display:none"></div>
@@ -481,8 +481,8 @@
 
   <!-- ===== STATUSLINJE ===== -->
   <footer>
-    <div id="log">[--:--:--] Klar. Fjernbetjeningen er simuleret — TV-guiden henter live-data, ellers snapshot.</div>
-    <div class="foot">LAN ONLY&nbsp; ·&nbsp; TLS/DIGEST&nbsp; ·&nbsp; TV-GUIDE VIA EPGShare01</div>
+    <div id="log">[--:--:--] Klar. Fjernbetjeningen er simuleret — TV-guiden viser snapshot. Tryk OPDATÉR GUIDE for live-data.</div>
+    <div class="foot">OFFLINE VED OPSTART&nbsp; ·&nbsp; TLS/DIGEST&nbsp; ·&nbsp; TV-GUIDE VIA EPGShare01</div>
   </footer>
 </div>
 
@@ -1309,9 +1309,8 @@ renderReminders();
 renderApps();
 render();
 scrollGridToNow();
-log("Klar. Fjernbetjeningen er simuleret — TV-guiden viser snapshot, live-hentning forsøges.");
+log("Klar. Fjernbetjeningen er simuleret — TV-guiden viser snapshot. Tryk OPDATÉR GUIDE for at hente live-guide.");
 setInterval(checkReminders, 20000);
-epgFetchLive().then(ok => { if (ok) { buildGenreMenu(); renderGuide(); renderPrimeStrip(); renderChannelInfo(); buildChDrop(); render(); log("GUIDE // live-guide hentet."); } });
 
 </script>
 </body>
