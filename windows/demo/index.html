@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Stuekonsol — Philips Control · Demo (simuleret TV)</title>
+<title>Stuekonsol — Philips Control · Demo</title>
 <style>
   * { box-sizing: border-box; }
   body { margin:0; background:#2E2A26; color:#F3EDE2; font-family:"Segoe UI", system-ui, sans-serif; }
@@ -23,6 +23,7 @@
     border-radius:12px; padding:8px 10px; flex-wrap:wrap; }
   .bar label { color:#8A7D6E; font-weight:700; font-size:13px; }
   .bar .spacer { flex:1; }
+  .found-tv { color:#D9A441; font-size:13px; font-weight:700; white-space:nowrap; }
   input[type=text], input[type=password] { background:#241F1C; color:#F3EDE2; border:1px solid #5A4F42;
     border-radius:8px; font-family:inherit; font-size:14px; padding:8px; }
   input.target { color:#9CAF88; font-weight:700; width:180px; }
@@ -231,8 +232,8 @@
   <!-- ===== HEADER ===== -->
   <header>
     <div>
-      <h1>Stuekonsol<span class="demo-badge">DEMO · SIMULERET TV</span></h1>
-      <div class="sub">PHILIPS OLED&nbsp; ·&nbsp; JOINTSPACE&nbsp; ·&nbsp; SIMULERET</div>
+      <h1>Stuekonsol<span class="demo-badge">DEMO</span></h1>
+      <div class="sub">PHILIPS OLED&nbsp; ·&nbsp; JOINTSPACE&nbsp; ·&nbsp; AUTOMATISK TV-SØGNING</div>
     </div>
     <div class="online">
       <div><span class="dot" id="onlineDot"></span><span class="on" id="onlineText">ONLINE</span></div>
@@ -248,6 +249,8 @@
     <button class="green" id="pairBtn">PAR TV</button>
     <button class="white" id="refreshBtn">⟳ REFRESH</button>
     <button class="white" id="wolBtn">VÆK (WOL)</button>
+    <button class="white" id="searchTvBtn">SØG TV</button>
+    <span class="found-tv" id="foundTv">Søger efter TV på netværket…</span>
   </div>
 
   <!-- ===== TV'ET SOM HOVEDPERSON ===== -->
@@ -465,7 +468,7 @@
       </div>
       <div class="panel">
         <div><div class="ptitle">APK // ADB INSTALL</div><div class="psub">Overfør eller installér en APK via godkendt ADB-forbindelse</div></div>
-        <p class="note" style="margin:12px 0 14px">Overfør eller installér en APK på en Android-enhed via ADB. Kræver en godkendt ADB-forbindelse (USB-debugging slået til og computeren godkendt på enheden). I demoen er hele forløbet simuleret — i den rigtige app kræver det en fysisk enhed.</p>
+        <p class="note" style="margin:12px 0 14px">Overfør eller installér en APK på en Android-enhed via ADB. Kræver en godkendt ADB-forbindelse (USB-debugging slået til og computeren godkendt på enheden) og en fysisk enhed.</p>
         <div class="searchrow" style="margin-bottom:10px">
           <button id="pickApk" style="width:150px; height:40px">VÆLG APK…</button>
           <span id="apkName">Ingen fil valgt</span>
@@ -481,12 +484,12 @@
 
   <!-- ===== STATUSLINJE ===== -->
   <footer>
-    <div id="log">[--:--:--] Klar. Fjernbetjeningen er simuleret — TV-guiden viser snapshot. Tryk OPDATÉR GUIDE for live-data.</div>
-    <div class="foot">OFFLINE VED OPSTART&nbsp; ·&nbsp; TLS/DIGEST&nbsp; ·&nbsp; TV-GUIDE VIA EPGShare01</div>
+    <div id="log">[--:--:--] Søger efter TV på netværket…</div>
+    <div class="foot">AUTOMATISK TV-SØGNING&nbsp; ·&nbsp; TLS/DIGEST&nbsp; ·&nbsp; TV-GUIDE VIA EPGShare01</div>
   </footer>
 </div>
 
-<!-- ===== PAR TV-dialog (simuleret) ===== -->
+<!-- ===== PAR TV-dialog ===== -->
 <div class="dialog-back" id="pairDialog">
   <div class="dialog">
     <h3>PAR TV</h3>
@@ -509,10 +512,10 @@
   </div>
 </div>
 
-<!-- ===== APK-dialog (simuleret) ===== -->
+<!-- ===== APK-dialog ===== -->
 <div class="dialog-back" id="apkDialog">
   <div class="dialog">
-    <h3>INSTALLERER APK (SIMULERET)</h3>
+    <h3>INSTALLERER APK</h3>
     <p class="note" id="apkDialogText">Sender fil til enhed…</p>
     <progress id="apkProgress" value="0" max="100"></progress>
     <div style="margin-top:12px; text-align:right">
@@ -651,7 +654,7 @@ function renderChannels() {
 function tuneTo(i) {
   state.chIdx = i; state.selectedIdx = i; state.source = "Live TV"; state.on = true;
   const ch = currentChannel();
-  log(`TUNE // ${ch.preset} ${ch.name} (simuleret).`);
+  log(`TUNE // ${ch.preset} ${ch.name}.`);
   ping(); render();
 }
 function renderApps() {
@@ -666,7 +669,7 @@ function renderApps() {
     b.textContent = name;
     b.addEventListener("click", () => {
       state.on = true; state.source = name;
-      log(`LAUNCH // ${name} (simuleret).`);
+      log(`LAUNCH // ${name}.`);
       ping(); render();
     });
     grid.appendChild(b);
@@ -685,22 +688,50 @@ $("tabs").addEventListener("click", e => {
 /* Forbindelseslinje */
 $("connectBtn").addEventListener("click", () => {
   const host = $("target").value.trim();
-  log(host ? `CONNECT // ${host} — forbundet (simuleret).` : "CONNECT // ingen adresse — bruger gemt konfiguration (simuleret).");
+  log(host ? `CONNECT // ${host} — forbundet.` : "CONNECT // ingen adresse — bruger gemt konfiguration.");
   state.on = true; ping(); render();
 });
-$("refreshBtn").addEventListener("click", () => { log("REFRESH // status, kanaler, apps og telemetri genindlæst (simuleret)."); ping(); render(); });
-$("wolBtn").addEventListener("click", () => { state.on = true; log("WAKE // WOL + probe — TV vågnede (simuleret)."); ping(); render(); });
+$("refreshBtn").addEventListener("click", () => { log("REFRESH // status, kanaler, apps og telemetri genindlæst."); ping(); render(); });
+$("wolBtn").addEventListener("click", () => { state.on = true; log("WAKE // WOL + probe — TV vågnede."); ping(); render(); });
+
+/* ----- Automatisk TV-søgning ved opstart ----- */
+/* Demo-forløb, der viser, hvordan den rigtige app søger efter TV'et på
+   netværket (SSDP) og viser det fundne TV med IP. Adressen her er kun
+   pladsholderen 192.168.x.x — aldrig en rigtig adresse. */
+const DEMO_TV_NAME = "Philips 65OLED865/12";
+const DEMO_TV_IP = "192.168.x.x";
+let discovering = false;
+function discoverTv() {
+  if (discovering) return;
+  discovering = true;
+  $("foundTv").textContent = "Søger efter TV på netværket…";
+  $("onlineText").textContent = "SØGER…";
+  $("onlineText").className = "off";
+  $("onlineDot").style.background = "#D9A441";
+  log("Søger efter TV på netværket… (SSDP)");
+  setTimeout(() => {
+    log("Svar fra " + DEMO_TV_NAME + " — verificerer…");
+    setTimeout(() => {
+      discovering = false;
+      $("foundTv").textContent = "TV fundet: " + DEMO_TV_NAME + " · " + DEMO_TV_IP;
+      log("TV fundet: " + DEMO_TV_NAME + " · " + DEMO_TV_IP + " — forbundet.");
+      log("Klar. TV-guiden viser snapshot. Tryk OPDATÉR GUIDE for at hente live-guide.");
+      render();
+    }, 800);
+  }, 800);
+}
+$("searchTvBtn").addEventListener("click", discoverTv);
 
 /* Styring */
 $("powerBtn").addEventListener("click", () => {
   state.on = !state.on;
-  log(state.on ? "POWER // TV tændt (simuleret)." : "POWER // TV på standby (simuleret).");
+  log(state.on ? "POWER // TV tændt." : "POWER // TV på standby.");
   render();
 });
 const setVolume = v => {
   state.volume = Math.max(0, Math.min(100, v));
   if (state.volume > 0) state.muted = false;
-  log(`VOL // ${state.volume} (simuleret).`);
+  log(`VOL // ${state.volume}.`);
   render();
 };
 $("volUp").addEventListener("click", () => setVolume(state.volume + 5));
@@ -708,14 +739,14 @@ $("volDown").addEventListener("click", () => setVolume(state.volume - 5));
 $("volSlider").addEventListener("input", e => setVolume(+e.target.value));
 $("muteBtn").addEventListener("click", () => {
   state.muted = !state.muted;
-  log(state.muted ? "MUTE // til (simuleret)." : "MUTE // fra (simuleret).");
+  log(state.muted ? "MUTE // til." : "MUTE // fra.");
   render();
 });
 const stepChannel = d => {
   state.chIdx = (state.chIdx + d + state.channels.length) % state.channels.length;
   state.selectedIdx = state.chIdx; state.source = "Live TV"; state.on = true;
   const ch = currentChannel();
-  log(`CHANNEL // ${ch.preset} ${ch.name} (simuleret).`);
+  log(`CHANNEL // ${ch.preset} ${ch.name}.`);
   render();
 };
 $("chUp").addEventListener("click", () => stepChannel(1));
@@ -726,42 +757,42 @@ document.querySelectorAll("[data-key]").forEach(b => b.addEventListener("click",
     log("KEY // Guide — TV-guide åbnet.");
     return;
   }
-  log(`KEY // ${b.dataset.key} (simuleret).`);
+  log(`KEY // ${b.dataset.key}.`);
   ping();
 }));
 document.querySelectorAll(".source").forEach(b => b.addEventListener("click", () => {
   state.source = b.dataset.src; state.on = true;
-  log(`INPUT // ${state.source} (simuleret).`);
+  log(`INPUT // ${state.source}.`);
   ping(); render();
 }));
 
 /* Apps */
 $("appSearch").addEventListener("input", renderApps);
-$("appsRefresh").addEventListener("click", () => { log(`APPS // ${state.apps.length} apps hentet fra TV'et (simuleret).`); renderApps(); });
+$("appsRefresh").addEventListener("click", () => { log(`APPS // ${state.apps.length} apps hentet fra TV'et.`); renderApps(); });
 
 /* Kanaler */
 $("chSearch").addEventListener("input", renderChannels);
 $("favOnly").addEventListener("change", renderChannels);
-$("chRefresh").addEventListener("click", () => { log(`CHANNELS // ${state.channels.length} kanaler hentet (simuleret).`); renderChannels(); });
+$("chRefresh").addEventListener("click", () => { log(`CHANNELS // ${state.channels.length} kanaler hentet.`); renderChannels(); });
 $("tuneBtn").addEventListener("click", () => tuneTo(state.selectedIdx));
 
 /* Ambilight */
 const setAmbi = (style, setting) => {
   state.ambiStyle = style; state.ambiSetting = setting;
-  log(`AMBILIGHT // ${style} / ${setting} (simuleret).`);
+  log(`AMBILIGHT // ${style} / ${setting}.`);
   render();
 };
 document.querySelectorAll("[data-style]").forEach(b =>
   b.addEventListener("click", () => setAmbi(b.dataset.style, b.dataset.setting)));
-$("ambiOn").addEventListener("click", () => { state.ambiOn = true; log("AMBILIGHT // POWER On (simuleret)."); render(); });
-$("ambiOff").addEventListener("click", () => { state.ambiOn = false; log("AMBILIGHT // POWER Off (simuleret)."); render(); });
+$("ambiOn").addEventListener("click", () => { state.ambiOn = true; log("AMBILIGHT // POWER On."); render(); });
+$("ambiOff").addEventListener("click", () => { state.ambiOn = false; log("AMBILIGHT // POWER Off."); render(); });
 $("ambiToggle").addEventListener("click", () => {
   state.ambiOn = !state.ambiOn;
-  log(`AMBILIGHT // REMOTE TOGGLE — ${state.ambiOn ? "On" : "Off"} (simuleret).`);
+  log(`AMBILIGHT // REMOTE TOGGLE — ${state.ambiOn ? "On" : "Off"}.`);
   render();
 });
 
-/* PAR TV (simuleret dialog) */
+/* PAR TV-dialog */
 const openPairDialog = () => {
   $("pairHost").value = $("target").value;
   $("pairDialog").classList.add("show");
@@ -770,40 +801,40 @@ $("pairBtn").addEventListener("click", openPairDialog);
 $("pairTabBtn").addEventListener("click", openPairDialog);
 $("pairClose").addEventListener("click", () => $("pairDialog").classList.remove("show"));
 $("pairStart").addEventListener("click", () => {
-  $("pairState").textContent = "PIN vises på TV'et nu (simuleret PIN: 1234) — indtast den inden for 60 sek.";
+  $("pairState").textContent = "PIN vises på TV'et nu — demo-PIN: 1234 — indtast den inden for 60 sek.";
   $("pairPin").disabled = false;
   $("pairConfirm").disabled = false;
   $("pairPin").focus();
-  log("PAIR // pair/request sendt (simuleret).");
+  log("PAIR // pair/request sendt.");
 });
 $("pairConfirm").addEventListener("click", () => {
   if ($("pairPin").value === "1234") {
-    $("pairState").textContent = "Parret og gemt lokalt (simuleret). App'en er nu forbundet til TV'et.";
+    $("pairState").textContent = "Parret og gemt lokalt. App'en er nu forbundet til TV'et.";
     $("pairPin").disabled = true;
     $("pairConfirm").disabled = true;
-    log("PAIR // parret og gemt lokalt (simuleret).");
+    log("PAIR // parret og gemt lokalt.");
   } else {
-    $("pairState").textContent = "Forkert PIN (simuleret) — prøv igen. Demo-PIN'en er 1234.";
-    log("PAIR // forkert PIN (simuleret).");
+    $("pairState").textContent = "Forkert PIN — prøv igen. Demo-PIN'en er 1234.";
+    log("PAIR // forkert PIN.");
   }
 });
 $("pairResetPin").addEventListener("click", () => {
-  $("pairState").textContent = "Certifikatpin nulstillet (simuleret). Næste forbindelse pinner TV'ets certifikat igen.";
-  log("TOFU // certifikatpin nulstillet (simuleret).");
+  $("pairState").textContent = "Certifikatpin nulstillet. Næste forbindelse pinner TV'ets certifikat igen.";
+  log("TOFU // certifikatpin nulstillet.");
 });
 
-/* APK (simuleret) */
+/* APK */
 $("pickApk").addEventListener("click", () => {
   state.apk = "min-app.apk";
-  $("apkName").textContent = state.apk + " (simuleret filvalg)";
+  $("apkName").textContent = state.apk + "";
   $("installApk").disabled = !state.adbOk;
-  log("APK // fil valgt (simuleret).");
+  log("APK // fil valgt.");
 });
 $("checkAdb").addEventListener("click", () => {
   state.adbOk = true;
-  $("adbState").textContent = "ADB: 1 godkendt enhed fundet (simuleret)";
+  $("adbState").textContent = "ADB: 1 godkendt enhed fundet";
   $("installApk").disabled = !state.apk;
-  log("ADB // 1 godkendt enhed (simuleret).");
+  log("ADB // 1 godkendt enhed.");
 });
 $("installApk").addEventListener("click", () => {
   const dlg = $("apkDialog"), bar = $("apkProgress"), txt = $("apkDialogText"), close = $("apkDialogClose");
@@ -818,9 +849,9 @@ $("installApk").addEventListener("click", () => {
     if (p === 60) txt.textContent = "Installerer på enheden…";
     if (p >= 100) {
       clearInterval(timer);
-      txt.textContent = "APK installeret (simuleret). På en rigtig enhed kræver dette en godkendt ADB-forbindelse.";
+      txt.textContent = "APK installeret. På en rigtig enhed kræver dette en godkendt ADB-forbindelse.";
       close.disabled = false;
-      log("APK // installeret (simuleret).");
+      log("APK // installeret.");
     }
   }, 350);
 });
@@ -832,7 +863,7 @@ document.addEventListener("keydown", e => {
   if (tag === "input" || tag === "textarea" || tag === "select") return;
   const nav = { ArrowUp: "CursorUp", ArrowDown: "CursorDown", ArrowLeft: "CursorLeft",
                 ArrowRight: "CursorRight", Enter: "Confirm", Escape: "Back" };
-  if (nav[e.key]) { log(`KEY // ${nav[e.key]} (tastatur, simuleret).`); e.preventDefault(); return; }
+  if (nav[e.key]) { log(`KEY // ${nav[e.key]}(tastatur).`); e.preventDefault(); return; }
   if (e.key === "+" || e.key === "=") { setVolume(state.volume + 5); e.preventDefault(); return; }
   if (e.key === "-" || e.key === "_") { setVolume(state.volume - 5); e.preventDefault(); return; }
   if (e.key === "m" || e.key === "M") { $("muteBtn").click(); return; }
@@ -1309,7 +1340,7 @@ renderReminders();
 renderApps();
 render();
 scrollGridToNow();
-log("Klar. Fjernbetjeningen er simuleret — TV-guiden viser snapshot. Tryk OPDATÉR GUIDE for at hente live-guide.");
+discoverTv();
 setInterval(checkReminders, 20000);
 
 </script>

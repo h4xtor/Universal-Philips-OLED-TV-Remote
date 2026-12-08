@@ -8,6 +8,7 @@ using Microsoft.Win32;
 using PhilipsRemote.Core.Config;
 using PhilipsRemote.Core.JointSpace;
 using PhilipsRemote.Core.Models;
+using PhilipsRemote.Core.Network;
 
 namespace PhilipsRemote.App;
 
@@ -35,6 +36,7 @@ public partial class MainWindow : Window
     private string _ambiSetting = "NATURAL";
     private bool _tvOn = true;
     private int? _currentCcid;
+    private bool _discovering;
 
     public MainWindow()
     {
@@ -57,10 +59,55 @@ public partial class MainWindow : Window
             SetStatus($"Forbundet til TV på {config.Host} (lokal konfiguration).");
             _ = RefreshStateAsync();
         }
+        catch (Exception)
+        {
+            // Ingen gemt konfiguration: Søg automatisk efter TV'et på netværket
+            // (SSDP) i stedet for at kræve en manuel adresse.
+            _ = DiscoverAndConnectAsync();
+        }
+    }
+
+    /// <summary>
+    /// Automatisk TV-søgning ved opstart (og via SØG TV-knappen): Sender
+    /// M-SEARCH på LAN og forbinder til det første Philips-TV, der svarer.
+    /// Verificeres bagefter via JointSpace-system-proben (uden credentials),
+    /// som i RefreshStateAsync. Findes intet TV, falder app'en pænt tilbage
+    /// til manuel indtastning i TARGET eller PAR TV. Kræver fysisk TV for at
+    /// kunne verificeres ende-til-ende — multicast-svaret fra et rigtigt TV
+    /// er ikke testet her, kun parsing/match og loopback-svarer.
+    /// </summary>
+    private async Task DiscoverAndConnectAsync()
+    {
+        if (_discovering) return;
+        _discovering = true;
+        try
+        {
+            SetStatus("Søger efter TV på netværket…");
+            SetOnline(false);
+            var found = await TvDiscovery.DiscoverAsync(TimeSpan.FromSeconds(3));
+            if (found.Count == 0)
+            {
+                SetStatus("Intet TV fundet på netværket — indtast adressen i TARGET eller brug PAR TV.");
+                return;
+            }
+            var tv = found[0];
+            var config = new TvConfig(tv.Host, _config?.MacAddress, _config?.Username, _config?.AuthKey,
+                _config?.PinnedFingerprint);
+            config.Save();
+            _config = config;
+            TargetHostText.Text = tv.Host;
+            _client?.Dispose();
+            _client = CreateClient(config);
+            SetStatus($"TV fundet: Philips TV på {tv.Host} — brug PAR TV for at parre.");
+            await RefreshStateAsync();
+        }
         catch (Exception ex)
         {
-            SetStatus($"Ingen TV-konfiguration: {ex.Message} — brug PAR TV-knappen.");
-            SetOnline(false);
+            SetStatus($"TV-søgning fejlede: {ex.Message} — indtast adressen i TARGET eller brug PAR TV.");
+        }
+        finally
+        {
+            _discovering = false;
         }
     }
 
@@ -274,6 +321,9 @@ public partial class MainWindow : Window
             await RefreshStateAsync();
         }
     }
+
+    private async void SearchTvButton_Click(object sender, RoutedEventArgs e) =>
+        await DiscoverAndConnectAsync();
 
     private async void RefreshButton_Click(object sender, RoutedEventArgs e)
     {
