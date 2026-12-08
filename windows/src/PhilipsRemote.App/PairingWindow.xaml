@@ -3,13 +3,13 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="PAR TV — PIN-parring" Width="560" Height="470"
         WindowStartupLocation="CenterOwner"
-        Background="#04090F" Foreground="#D7E6EC" FontFamily="Consolas">
+        Background="#2E2A26" Foreground="#F3EDE2" FontFamily="Segoe UI">
     <Border Style="{StaticResource PanelBorder}" Margin="10">
         <StackPanel>
             <TextBlock Text="PAR TV" Style="{StaticResource PanelTitle}" FontSize="16"/>
             <TextBlock Text="PIN-parring via JointSpace · credentials gemmes kun lokalt"
                        Style="{StaticResource PanelSub}" Margin="0,2,0,12"/>
-            <TextBlock TextWrapping="Wrap" FontFamily="Segoe UI" FontSize="12" Foreground="#9FB6C0" Margin="0,0,0,12"
+            <TextBlock TextWrapping="Wrap" FontFamily="Segoe UI" FontSize="12" Foreground="#B8AC9C" Margin="0,0,0,12"
                        Text="Par app'en med TV'et, så du kan få credentials uden at redigere filer. TV'et skal være tændt og viser en 4-cifret PIN, når du starter parringen. Credentials og TV'ets certifikatfingeraftryk (TOFU) gemmes kun lokalt i appsettings.local.json."/>
 
             <TextBlock Text="TARGET — TV-ADRESSE (LOKALT NETVÆRK)" Style="{StaticResource PanelSub}" Margin="0,0,0,4"/>
@@ -19,7 +19,7 @@
             <Button Content="START PARRING — VIS PIN PÅ TV" Style="{StaticResource BtnGreen}"
                     Height="42" Click="StartPairing_Click"/>
             <TextBlock x:Name="PairStatusText" Text="Ikke parret endnu." TextWrapping="Wrap"
-                       Foreground="#17C3D8" Margin="0,10,0,12"/>
+                       Foreground="#D9A441" Margin="0,10,0,12"/>
 
             <Grid Margin="0,0,0,12">
                 <Grid.ColumnDefinitions>
@@ -37,7 +37,7 @@
 
             <Button Content="NULSTIL CERTIFIKATPIN (TOFU)" Style="{StaticResource BtnYellow}"
                     Height="38" Click="ResetPin_Click"/>
-            <TextBlock TextWrapping="Wrap" FontFamily="Segoe UI" FontSize="11" Foreground="#5F7A86" Margin="0,8,0,12"
+            <TextBlock TextWrapping="Wrap" FontFamily="Segoe UI" FontSize="11" Foreground="#8A7D6E" Margin="0,8,0,12"
                        Text="Nulstil kun pinnen, hvis du er sikker på, at TV-adressen er rigtig (fx efter udskiftning af TV'et). Næste forbindelse pinner TV'ets certifikat igen — gør det kun på dit eget, betroede netværk."/>
 
             <Button Content="LUK" Style="{StaticResource BtnWhite}" Height="38" Click="Close_Click"/>

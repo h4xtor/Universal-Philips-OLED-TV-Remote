@@ -3,25 +3,27 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              StartupUri="MainWindow.xaml">
     <Application.Resources>
-        <!-- ===== H4XTOR // PHILIPS CONTROL — konsoltema ===== -->
-        <SolidColorBrush x:Key="CyanBrush" Color="#17C3D8"/>
-        <SolidColorBrush x:Key="GreenBrush" Color="#A6E22E"/>
-        <SolidColorBrush x:Key="PinkBrush" Color="#FF2E7E"/>
-        <SolidColorBrush x:Key="RedBrush" Color="#FF3355"/>
-        <SolidColorBrush x:Key="YellowBrush" Color="#FFD21F"/>
-        <SolidColorBrush x:Key="BlueBrush" Color="#2E9BFF"/>
-        <SolidColorBrush x:Key="DimBrush" Color="#5F7A86"/>
-        <SolidColorBrush x:Key="TextBrush" Color="#D7E6EC"/>
+        <!-- ===== STUEKONSOL — varm aftenstemning: koral, guld og salvie på varm koksgrå ===== -->
+        <!-- Navnene på pensler og styles er bevaret fra konsoltemaet, så kode og XAML
+             ikke skal ændres — kun farver, fonte og hjørner er nye. -->
+        <SolidColorBrush x:Key="CyanBrush" Color="#D9A441"/>
+        <SolidColorBrush x:Key="GreenBrush" Color="#9CAF88"/>
+        <SolidColorBrush x:Key="PinkBrush" Color="#E8705A"/>
+        <SolidColorBrush x:Key="RedBrush" Color="#D95F4B"/>
+        <SolidColorBrush x:Key="YellowBrush" Color="#D9A441"/>
+        <SolidColorBrush x:Key="BlueBrush" Color="#7A9BB5"/>
+        <SolidColorBrush x:Key="DimBrush" Color="#8A7D6E"/>
+        <SolidColorBrush x:Key="TextBrush" Color="#F3EDE2"/>
 
-        <!-- Base: stor flad konsolknap med accentfarvet tekst -->
+        <!-- Base: varm, afrundet knap med accentfarvet tekst -->
         <Style x:Key="ConsoleButton" TargetType="Button">
-            <Setter Property="Background" Value="#0D2436"/>
-            <Setter Property="Foreground" Value="#17C3D8"/>
-            <Setter Property="BorderBrush" Value="#14384E"/>
+            <Setter Property="Background" Value="#453D35"/>
+            <Setter Property="Foreground" Value="#D9A441"/>
+            <Setter Property="BorderBrush" Value="#5A4F42"/>
             <Setter Property="BorderThickness" Value="1"/>
-            <Setter Property="FontFamily" Value="Consolas"/>
+            <Setter Property="FontFamily" Value="Segoe UI"/>
             <Setter Property="FontSize" Value="14"/>
-            <Setter Property="FontWeight" Value="Bold"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
             <Setter Property="Padding" Value="10,8"/>
             <Setter Property="Cursor" Value="Hand"/>
             <Setter Property="Template">
@@ -29,16 +31,17 @@
                     <ControlTemplate TargetType="Button">
                         <Border x:Name="Bd" Background="{TemplateBinding Background}"
                                 BorderBrush="{TemplateBinding BorderBrush}"
-                                BorderThickness="{TemplateBinding BorderThickness}">
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="8">
                             <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"
                                               Margin="{TemplateBinding Padding}"/>
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="Bd" Property="Background" Value="#16405C"/>
+                                <Setter TargetName="Bd" Property="Background" Value="#57493D"/>
                             </Trigger>
                             <Trigger Property="IsPressed" Value="True">
-                                <Setter TargetName="Bd" Property="Background" Value="#1D547A"/>
+                                <Setter TargetName="Bd" Property="Background" Value="#6B5B47"/>
                             </Trigger>
                             <Trigger Property="IsEnabled" Value="False">
                                 <Setter TargetName="Bd" Property="Opacity" Value="0.35"/>
@@ -49,73 +52,118 @@
             </Setter>
         </Style>
         <Style x:Key="BtnGreen" TargetType="Button" BasedOn="{StaticResource ConsoleButton}">
-            <Setter Property="Foreground" Value="#A6E22E"/>
+            <Setter Property="Foreground" Value="#9CAF88"/>
         </Style>
         <Style x:Key="BtnPink" TargetType="Button" BasedOn="{StaticResource ConsoleButton}">
-            <Setter Property="Foreground" Value="#FF2E7E"/>
+            <Setter Property="Foreground" Value="#E8705A"/>
         </Style>
         <Style x:Key="BtnRed" TargetType="Button" BasedOn="{StaticResource ConsoleButton}">
-            <Setter Property="Foreground" Value="#FF3355"/>
+            <Setter Property="Foreground" Value="#D95F4B"/>
         </Style>
         <Style x:Key="BtnYellow" TargetType="Button" BasedOn="{StaticResource ConsoleButton}">
-            <Setter Property="Foreground" Value="#FFD21F"/>
+            <Setter Property="Foreground" Value="#D9A441"/>
         </Style>
         <Style x:Key="BtnBlue" TargetType="Button" BasedOn="{StaticResource ConsoleButton}">
-            <Setter Property="Foreground" Value="#2E9BFF"/>
+            <Setter Property="Foreground" Value="#7A9BB5"/>
         </Style>
         <Style x:Key="BtnWhite" TargetType="Button" BasedOn="{StaticResource ConsoleButton}">
-            <Setter Property="Foreground" Value="#D7E6EC"/>
+            <Setter Property="Foreground" Value="#F3EDE2"/>
         </Style>
         <!-- Rocker-knap (VOL / CHANNEL): ekstra stor -->
         <Style x:Key="RockerButton" TargetType="Button" BasedOn="{StaticResource ConsoleButton}">
-            <Setter Property="FontSize" Value="19"/>
+            <Setter Property="FontSize" Value="18"/>
             <Setter Property="Padding" Value="10,18"/>
         </Style>
         <Style x:Key="RockerGreen" TargetType="Button" BasedOn="{StaticResource RockerButton}">
-            <Setter Property="Foreground" Value="#A6E22E"/>
+            <Setter Property="Foreground" Value="#9CAF88"/>
         </Style>
         <Style x:Key="RockerPink" TargetType="Button" BasedOn="{StaticResource RockerButton}">
-            <Setter Property="Foreground" Value="#FF2E7E"/>
+            <Setter Property="Foreground" Value="#E8705A"/>
+        </Style>
+
+        <!-- Runde knapper til den runde fjernbetjening (power + OK + D-pad-pile) -->
+        <Style x:Key="RoundButton" TargetType="Button">
+            <Setter Property="Background" Value="#453D35"/>
+            <Setter Property="Foreground" Value="#F3EDE2"/>
+            <Setter Property="BorderBrush" Value="#5A4F42"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="FontFamily" Value="Segoe UI"/>
+            <Setter Property="FontWeight" Value="Bold"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Grid>
+                            <Ellipse x:Name="Bd" Fill="{TemplateBinding Background}"
+                                     Stroke="{TemplateBinding BorderBrush}"
+                                     StrokeThickness="{TemplateBinding BorderThickness}"/>
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Grid>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Fill" Value="#57493D"/>
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="Bd" Property="Fill" Value="#6B5B47"/>
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter Property="Opacity" Value="0.35"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="RoundPowerButton" TargetType="Button" BasedOn="{StaticResource RoundButton}">
+            <Setter Property="Background" Value="#E8705A"/>
+            <Setter Property="Foreground" Value="#FFFFFF"/>
+            <Setter Property="BorderBrush" Value="#C95A48"/>
+        </Style>
+        <Style x:Key="RoundOkButton" TargetType="Button" BasedOn="{StaticResource RoundButton}">
+            <Setter Property="Background" Value="#D9A441"/>
+            <Setter Property="Foreground" Value="#2E2A26"/>
+            <Setter Property="BorderBrush" Value="#B98A2E"/>
         </Style>
 
         <!-- Panel -->
         <Style x:Key="PanelBorder" TargetType="Border">
-            <Setter Property="Background" Value="#081826"/>
-            <Setter Property="BorderBrush" Value="#12303F"/>
+            <Setter Property="Background" Value="#3B352F"/>
+            <Setter Property="BorderBrush" Value="#5A4F42"/>
             <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="CornerRadius" Value="12"/>
             <Setter Property="Padding" Value="12"/>
         </Style>
         <Style x:Key="PanelTitle" TargetType="TextBlock">
-            <Setter Property="Foreground" Value="#17C3D8"/>
-            <Setter Property="FontFamily" Value="Consolas"/>
+            <Setter Property="Foreground" Value="#D9A441"/>
+            <Setter Property="FontFamily" Value="Segoe UI"/>
             <Setter Property="FontWeight" Value="Bold"/>
             <Setter Property="FontSize" Value="13"/>
         </Style>
         <Style x:Key="PanelSub" TargetType="TextBlock">
-            <Setter Property="Foreground" Value="#5F7A86"/>
+            <Setter Property="Foreground" Value="#B8AC9C"/>
             <Setter Property="FontFamily" Value="Segoe UI"/>
             <Setter Property="FontSize" Value="11"/>
         </Style>
         <Style x:Key="HintText" TargetType="TextBlock">
-            <Setter Property="Foreground" Value="#44606C"/>
-            <Setter Property="FontFamily" Value="Consolas"/>
+            <Setter Property="Foreground" Value="#8A7D6E"/>
+            <Setter Property="FontFamily" Value="Segoe UI"/>
             <Setter Property="FontSize" Value="10"/>
             <Setter Property="HorizontalAlignment" Value="Center"/>
         </Style>
 
         <!-- Tekstfelter -->
         <Style x:Key="ConsoleTextBox" TargetType="TextBox">
-            <Setter Property="Background" Value="#03121D"/>
-            <Setter Property="Foreground" Value="#D7E6EC"/>
-            <Setter Property="CaretBrush" Value="#17C3D8"/>
-            <Setter Property="BorderBrush" Value="#14384E"/>
+            <Setter Property="Background" Value="#241F1C"/>
+            <Setter Property="Foreground" Value="#F3EDE2"/>
+            <Setter Property="CaretBrush" Value="#D9A441"/>
+            <Setter Property="BorderBrush" Value="#5A4F42"/>
             <Setter Property="BorderThickness" Value="1"/>
-            <Setter Property="FontFamily" Value="Consolas"/>
+            <Setter Property="FontFamily" Value="Segoe UI"/>
             <Setter Property="FontSize" Value="14"/>
             <Setter Property="Padding" Value="8,6"/>
         </Style>
         <Style x:Key="TargetTextBox" TargetType="TextBox" BasedOn="{StaticResource ConsoleTextBox}">
-            <Setter Property="Foreground" Value="#A6E22E"/>
+            <Setter Property="Foreground" Value="#9CAF88"/>
             <Setter Property="FontWeight" Value="Bold"/>
         </Style>
 
@@ -126,24 +174,24 @@
             <Setter Property="Padding" Value="0"/>
         </Style>
         <Style TargetType="TabItem">
-            <Setter Property="FontFamily" Value="Consolas"/>
+            <Setter Property="FontFamily" Value="Segoe UI"/>
             <Setter Property="FontSize" Value="13"/>
-            <Setter Property="FontWeight" Value="Bold"/>
-            <Setter Property="Foreground" Value="#9FB6C0"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Foreground" Value="#B8AC9C"/>
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="TabItem">
-                        <Border x:Name="Bd" Background="#0A1E2C" BorderBrush="#12303F" BorderThickness="1"
-                                Padding="20,10" Margin="0,0,4,0">
+                        <Border x:Name="Bd" Background="#3B352F" BorderBrush="#5A4F42" BorderThickness="1"
+                                CornerRadius="8,8,0,0" Padding="20,10" Margin="0,0,4,0">
                             <ContentPresenter ContentSource="Header" HorizontalAlignment="Center"/>
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsSelected" Value="True">
-                                <Setter TargetName="Bd" Property="Background" Value="#0FA3BC"/>
-                                <Setter Property="Foreground" Value="#03222B"/>
+                                <Setter TargetName="Bd" Property="Background" Value="#D9A441"/>
+                                <Setter Property="Foreground" Value="#2E2A26"/>
                             </Trigger>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="Bd" Property="Background" Value="#123A52"/>
+                                <Setter TargetName="Bd" Property="Background" Value="#57493D"/>
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -153,10 +201,10 @@
 
         <!-- Kanaltabel -->
         <Style TargetType="ListView">
-            <Setter Property="Background" Value="#06141F"/>
-            <Setter Property="Foreground" Value="#D7E6EC"/>
-            <Setter Property="BorderBrush" Value="#12303F"/>
-            <Setter Property="FontFamily" Value="Consolas"/>
+            <Setter Property="Background" Value="#241F1C"/>
+            <Setter Property="Foreground" Value="#F3EDE2"/>
+            <Setter Property="BorderBrush" Value="#5A4F42"/>
+            <Setter Property="FontFamily" Value="Segoe UI"/>
             <Setter Property="FontSize" Value="14"/>
         </Style>
         <Style TargetType="ListViewItem">
@@ -164,18 +212,18 @@
             <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
             <Style.Triggers>
                 <Trigger Property="IsMouseOver" Value="True">
-                    <Setter Property="Background" Value="#0D2C40"/>
+                    <Setter Property="Background" Value="#453D35"/>
                 </Trigger>
                 <Trigger Property="IsSelected" Value="True">
-                    <Setter Property="Background" Value="#0E7C99"/>
-                    <Setter Property="Foreground" Value="#FFFFFF"/>
+                    <Setter Property="Background" Value="#D9A441"/>
+                    <Setter Property="Foreground" Value="#2E2A26"/>
                 </Trigger>
             </Style.Triggers>
         </Style>
         <Style TargetType="{x:Type GridViewColumnHeader}">
-            <Setter Property="Background" Value="#0A1E2C"/>
-            <Setter Property="Foreground" Value="#17C3D8"/>
-            <Setter Property="FontFamily" Value="Consolas"/>
+            <Setter Property="Background" Value="#3B352F"/>
+            <Setter Property="Foreground" Value="#D9A441"/>
+            <Setter Property="FontFamily" Value="Segoe UI"/>
             <Setter Property="FontWeight" Value="Bold"/>
             <Setter Property="FontSize" Value="12"/>
             <Setter Property="Padding" Value="8,6"/>
@@ -183,19 +231,19 @@
         </Style>
 
         <Style TargetType="CheckBox">
-            <Setter Property="Foreground" Value="#9FB6C0"/>
-            <Setter Property="FontFamily" Value="Consolas"/>
+            <Setter Property="Foreground" Value="#B8AC9C"/>
+            <Setter Property="FontFamily" Value="Segoe UI"/>
             <Setter Property="FontSize" Value="12"/>
         </Style>
         <Style TargetType="ComboBox">
-            <Setter Property="Background" Value="#0D2436"/>
-            <Setter Property="Foreground" Value="#06222E"/>
-            <Setter Property="FontFamily" Value="Consolas"/>
+            <Setter Property="Background" Value="#453D35"/>
+            <Setter Property="Foreground" Value="#F3EDE2"/>
+            <Setter Property="FontFamily" Value="Segoe UI"/>
             <Setter Property="FontSize" Value="13"/>
             <Setter Property="Padding" Value="6,4"/>
         </Style>
         <Style TargetType="Slider">
-            <Setter Property="Foreground" Value="#17C3D8"/>
+            <Setter Property="Foreground" Value="#D9A441"/>
         </Style>
     </Application.Resources>
 </Application>

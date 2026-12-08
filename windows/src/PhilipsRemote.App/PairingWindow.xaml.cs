@@ -5,7 +5,7 @@ using PhilipsRemote.Core.JointSpace;
 namespace PhilipsRemote.App;
 
 /// <summary>
-/// PAR TV-dialog: PIN-parringsflowet i konsolstilen. Erstatter den gamle
+/// PAR TV-dialog: PIN-parringsflowet i Stuekonsol-stilen. Erstatter den gamle
 /// separate parringsfane. Efter vellykket parring (eller nulstillet
 /// certifikatpin) ligger den opdaterede konfiguration i ResultConfig,
 /// som MainWindow overtager, når dialogen lukkes.

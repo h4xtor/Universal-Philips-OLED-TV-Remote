@@ -12,10 +12,11 @@ using PhilipsRemote.Core.Models;
 namespace PhilipsRemote.App;
 
 /// <summary>
-/// Hovedvindue i H4XTOR-konsolstilen (REMOTE CORE / APP LAUNCHER /
-/// CHANNEL MATRIX / AMBILIGHT LAB / APK). Kun UI og navigation er
-/// redesignet — al TV-logik går stadig gennem JointSpaceClient, Pairing,
-/// FavoritesStore og AdbService som før.
+/// Hovedvindue i Stuekonsol-stilen (TV'et som hovedperson med Ambilight-glød
+/// og kanalstribe øverst; fanerne Styring / Kanaler / Apps / Ambilight /
+/// Parring &amp; APK skifter kun fjernbetjeningens indhold). Kun UI og
+/// navigation er redesignet — al TV-logik går stadig gennem JointSpaceClient,
+/// Pairing, FavoritesStore og AdbService som før.
 /// </summary>
 public partial class MainWindow : Window
 {
@@ -31,6 +32,9 @@ public partial class MainWindow : Window
     private bool _suppressVolumeEvent;
     private bool _ambilightOn = true;
     private string? _apkPath;
+    private string _ambiSetting = "NATURAL";
+    private bool _tvOn = true;
+    private int? _currentCcid;
 
     public MainWindow()
     {
@@ -121,6 +125,7 @@ public partial class MainWindow : Window
             LatencyText.Text = watch.ElapsedMilliseconds.ToString();
             ApiText.Text = info.SoftwareVersion is { Length: > 0 } version ? $"API {version}" : "API 6";
             SetOnline(info.IsReachable);
+            _tvOn = info.IsReachable;
             if (!info.IsReachable) SetStatus("TV svarede ikke på system-probe.");
 
             var volume = await _client.GetVolumeAsync();
@@ -132,6 +137,7 @@ public partial class MainWindow : Window
             MuteButton.Content = _muted ? "MUTED" : "MUTE";
 
             var current = await _client.GetCurrentChannelAsync();
+            _currentCcid = current?.Ccid;
             if (current is null)
             {
                 CurrentChannelHeaderText.Text = "CH – // –";
@@ -140,19 +146,92 @@ public partial class MainWindow : Window
             }
             else
             {
-                CurrentChannelHeaderText.Text = $"CH {current.Preset} // {current.Name}";
+                CurrentChannelHeaderText.Text = $"Nu: CH {current.Preset} // {current.Name}";
                 ChannelPresetText.Text = $"CH {current.Preset}";
                 ChannelNameText.Text = current.Name;
-                // Fremhæv aktuel kanal i CHANNEL MATRIX, hvis listen er hentet.
+                // Fremhæv aktuel kanal i Kanaler, hvis listen er hentet.
                 var shown = _channels.FirstOrDefault(c => c.Ccid == current.Ccid);
                 if (shown is not null) ChannelList.SelectedItem = shown;
             }
+            TvScreenInfoText.Text = !_tvOn
+                ? "TV på standby — tryk VÆK (WOL) for at vække det."
+                : current is null
+                    ? $"Live TV · VOL {volume.Current}"
+                    : $"Kilde: Live TV · VOL {volume.Current}";
+            UpdateTvGlow();
+            RenderChannelStrip();
         }
         catch (Exception ex)
         {
             SetOnline(false);
+            _tvOn = false;
+            TvScreenInfoText.Text = "TV'et svarer ikke.";
+            UpdateTvGlow();
             SetStatus($"Kunne ikke hente TV-status: {ex.Message}");
         }
+    }
+
+    /// <summary>
+    /// Ambilight-gløden bag TV'et: radial gradient i den aktuelle
+    /// Ambilight-farve, når TV'et er tændt og Ambilight er til — ellers ingen glød.
+    /// </summary>
+    private void UpdateTvGlow()
+    {
+        if (!_tvOn || !_ambilightOn)
+        {
+            AmbiGlowRect.Fill = Brushes.Transparent;
+            return;
+        }
+        var color = _ambiSetting switch
+        {
+            "NATURAL" => Color.FromRgb(0x5A, 0xA0, 0xFF),
+            "GAME" => Color.FromRgb(0xFF, 0x5A, 0xC8),
+            "VIVID" => Color.FromRgb(0xFF, 0x8C, 0x28),
+            "ENERGY_ADAPTIVE_BRIGHTNESS" => Color.FromRgb(0x50, 0xFF, 0xAA),
+            "PARTY" => Color.FromRgb(0xC8, 0x5A, 0xFF),
+            "HOT_LAVA" => Color.FromRgb(0xFF, 0x46, 0x1E),
+            "DEEP_WATER" => Color.FromRgb(0x1E, 0x6E, 0xFF),
+            _ => Color.FromRgb(0xD9, 0xA4, 0x41),
+        };
+        AmbiGlowRect.Fill = new RadialGradientBrush(new GradientStopCollection
+        {
+            new GradientStop(Color.FromArgb(0x99, color.R, color.G, color.B), 0.0),
+            new GradientStop(Colors.Transparent, 1.0),
+        });
+    }
+
+    /// <summary>
+    /// Kanalstriben under TV'et: én genvejsknap pr. kanal (tuner direkte).
+    /// Aktuel kanal fremhæves med guld.
+    /// </summary>
+    private void RenderChannelStrip()
+    {
+        ChannelStripPanel.Children.Clear();
+        foreach (var ch in _allChannels)
+        {
+            var button = new Button
+            {
+                Content = $"{ch.Preset} · {ch.Name}",
+                Tag = ch,
+                Style = (Style)FindResource("ConsoleButton"),
+                FontSize = 12,
+                Padding = new Thickness(8, 4, 8, 4),
+                Margin = new Thickness(0, 0, 6, 0),
+            };
+            if (ch.Ccid == _currentCcid)
+            {
+                button.Background = (Brush)FindResource("YellowBrush");
+                button.Foreground = new SolidColorBrush(Color.FromRgb(0x2E, 0x2A, 0x26));
+            }
+            button.Click += ChannelChip_Click;
+            ChannelStripPanel.Children.Add(button);
+        }
+    }
+
+    private async void ChannelChip_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is Button { Tag: Channel channel })
+            await TuneChannelAsync(channel);
     }
 
     // ---------- Forbindelseslinje ----------
@@ -319,7 +398,7 @@ public partial class MainWindow : Window
         e.Handled = true;
     }
 
-    // ---------- Kanaler / favoritter (CHANNEL MATRIX) ----------
+    // ---------- Kanaler / favoritter ----------
 
     private async Task LoadChannelsAsync()
     {
@@ -331,6 +410,7 @@ public partial class MainWindow : Window
             foreach (var ch in channels)
                 _allChannels.Add(ch with { IsFavorite = _favorites.IsFavorite(ch.Ccid) });
             ApplyChannelFilter();
+            RenderChannelStrip();
             SetStatus($"{_allChannels.Count} kanaler hentet.");
         }
         catch (Exception ex)
@@ -388,10 +468,10 @@ public partial class MainWindow : Window
         if (ChannelList.SelectedItem is Channel channel)
             await TuneChannelAsync(channel);
         else
-            SetStatus("Vælg en kanal i CHANNEL MATRIX først.");
+            SetStatus("Vælg en kanal under Kanaler først.");
     }
 
-    // ---------- Apps (APP LAUNCHER) ----------
+    // ---------- Apps ----------
 
     private async Task LoadAppsAsync()
     {
@@ -468,13 +548,13 @@ public partial class MainWindow : Window
                ?? _apps.FirstOrDefault(a => a.Label.Contains(label, StringComparison.OrdinalIgnoreCase));
         if (app is null)
         {
-            SetStatus($"Appen {label} blev ikke fundet på TV'et — se APP LAUNCHER.");
+            SetStatus($"Appen {label} blev ikke fundet på TV'et — se Apps.");
             return;
         }
         await RunTvAsync(c => c.LaunchApplicationAsync(app), $"Start {app.Label}");
     }
 
-    // ---------- Ambilight (AMBILIGHT LAB) ----------
+    // ---------- Ambilight ----------
 
     private async Task RefreshAmbilightTelemetryAsync()
     {
@@ -483,6 +563,7 @@ public partial class MainWindow : Window
             AmbiTelePower.Text = "–";
             AmbiTeleStyle.Text = "–";
             AmbiTeleSetting.Text = "–";
+            UpdateTvGlow();
             return;
         }
         try
@@ -491,6 +572,8 @@ public partial class MainWindow : Window
             AmbiTelePower.Text = _ambilightOn ? "On" : "Off";
             AmbiTeleStyle.Text = current.StyleName ?? "–";
             AmbiTeleSetting.Text = current.MenuSetting ?? "–";
+            if (current.MenuSetting is not null) _ambiSetting = current.MenuSetting;
+            UpdateTvGlow();
         }
         catch (Exception ex)
         {
@@ -535,6 +618,7 @@ public partial class MainWindow : Window
         if (AmbilightStyleCombo.SelectedItem is string style &&
             AmbilightSettingCombo.SelectedItem is string setting)
         {
+            _ambiSetting = setting;
             await RunTvAsync(c => c.SetAmbilightStyleAsync(style, setting), $"Ambilight {style}/{setting}");
             await RefreshAmbilightTelemetryAsync();
         }
@@ -562,6 +646,7 @@ public partial class MainWindow : Window
     {
         var parts = ((string)((Button)sender).Tag).Split('|');
         if (parts.Length != 2) return;
+        _ambiSetting = parts[1];
         await RunTvAsync(c => c.SetAmbilightStyleAsync(parts[0], parts[1]), $"Ambilight {parts[0]}/{parts[1]}");
         await RefreshAmbilightTelemetryAsync();
     }
