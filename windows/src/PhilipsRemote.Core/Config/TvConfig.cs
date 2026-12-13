@@ -24,11 +24,14 @@ public sealed record TvConfig(string Host, string? MacAddress, string? Username,
     /// <summary>Indlæs konfiguration: miljøvariabler vinder over appsettings.local.json.</summary>
     public static TvConfig Load(string? baseDirectory = null)
     {
-        string? host = Environment.GetEnvironmentVariable(EnvHost);
-        string? mac = Environment.GetEnvironmentVariable(EnvMac);
-        string? user = Environment.GetEnvironmentVariable(EnvUser);
-        string? key = Environment.GetEnvironmentVariable(EnvAuthKey);
-        string? fingerprint = Environment.GetEnvironmentVariable(EnvPinnedFingerprint);
+        string? Env(string name) =>
+            Environment.GetEnvironmentVariable(name) is { } value &&
+            !string.IsNullOrWhiteSpace(value) ? value.Trim() : null;
+        string? host = Env(EnvHost);
+        string? mac = Env(EnvMac);
+        string? user = Env(EnvUser);
+        string? key = Env(EnvAuthKey);
+        string? fingerprint = Env(EnvPinnedFingerprint);
 
         // Læs ved siden af app'en først, derefter i LocalApplicationData
         // (derhen gemmes der, hvis app-mappen ikke er skrivbar).
@@ -39,13 +42,24 @@ public sealed record TvConfig(string Host, string? MacAddress, string? Username,
         {
             var file = Path.Combine(dir, "appsettings.local.json");
             if (!File.Exists(file)) continue;
-            using var doc = JsonDocument.Parse(File.ReadAllText(file));
-            var root = doc.RootElement;
-            host ??= Get(root, "TvHost");
-            mac ??= Get(root, "TvMac");
-            user ??= Get(root, "TvUser");
-            key ??= Get(root, "TvAuthKey");
-            fingerprint ??= Get(root, "TvPinnedFingerprint");
+            try
+            {
+                using var doc = JsonDocument.Parse(File.ReadAllText(file));
+                var root = doc.RootElement;
+                if (root.ValueKind != JsonValueKind.Object) continue;
+                host ??= Get(root, "TvHost");
+                mac ??= Get(root, "TvMac");
+                user ??= Get(root, "TvUser");
+                key ??= Get(root, "TvAuthKey");
+                fingerprint ??= Get(root, "TvPinnedFingerprint");
+            }
+            catch (Exception ex) when (ex is JsonException or IOException
+                                       or UnauthorizedAccessException)
+            {
+                // Beskadiget/låst konfigurationsfil: prøv næste placering i
+                // stedet for at vælte opstarten med en engelsk undtagelse.
+                continue;
+            }
         }
 
         if (string.IsNullOrWhiteSpace(host))
@@ -93,12 +107,18 @@ public sealed record TvConfig(string Host, string? MacAddress, string? Username,
         if (!string.IsNullOrWhiteSpace(AuthKey)) values["TvAuthKey"] = AuthKey;
         if (!string.IsNullOrWhiteSpace(PinnedFingerprint)) values["TvPinnedFingerprint"] = PinnedFingerprint;
         Directory.CreateDirectory(dir);
-        File.WriteAllText(file, JsonSerializer.Serialize(values, new JsonSerializerOptions { WriteIndented = true }));
+        // Skriv til midlertidig fil og flyt på plads, så et nedbrud midt i
+        // skrivningen ikke efterlader en beskadiget konfiguration.
+        var temp = file + ".tmp";
+        File.WriteAllText(temp, JsonSerializer.Serialize(values,
+            new JsonSerializerOptions { WriteIndented = true }));
+        File.Move(temp, file, overwrite: true);
     }
 
     /// <summary>Ny konfiguration med et andet (eller nulstillet) pinned fingeraftryk.</summary>
     public TvConfig WithPinnedFingerprint(string? fingerprint) => this with { PinnedFingerprint = fingerprint };
 
     private static string? Get(JsonElement root, string name) =>
-        root.TryGetProperty(name, out var el) && el.ValueKind == JsonValueKind.String ? el.GetString() : null;
+        root.TryGetProperty(name, out var el) && el.ValueKind == JsonValueKind.String &&
+        !string.IsNullOrWhiteSpace(el.GetString()) ? el.GetString()!.Trim() : null;
 }

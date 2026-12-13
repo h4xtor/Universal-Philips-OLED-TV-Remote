@@ -26,7 +26,7 @@ public sealed class AdbAndMatcherTests
     {
         var devices = AdbService.ParseDevices(
             "List of devices attached\n" +
-            "192.0.2.10:5555\tdevice\n" +
+            "192.168.1.50:5555\tdevice\n" +
             "192.0.2.11:5555\tunauthorized\n" +
             "R58M123456\toffline\n\n");
         Assert.Equal(3, devices.Count);
@@ -64,7 +64,7 @@ public sealed class AdbAndMatcherTests
                 Respond = args => args switch
                 {
                     ["devices"] => new ProcessResult(0,
-                        "List of devices attached\n192.0.2.10:5555\tdevice\n"),
+                        "List of devices attached\n192.168.1.50:5555\tdevice\n"),
                     ["-s", _, "install", "-r", _] => new ProcessResult(0, "Success"),
                     _ => new ProcessResult(0, "")
                 }
@@ -75,10 +75,10 @@ public sealed class AdbAndMatcherTests
             var fakeAdb = Path.Combine(Path.GetTempPath(), "adb.exe");
             if (!File.Exists(fakeAdb)) await File.WriteAllBytesAsync(fakeAdb, Array.Empty<byte>());
 
-            var (ok, message) = await service.InstallApkAsync(apk, "192.0.2.10");
+            var (ok, message) = await service.InstallApkAsync(apk, "192.168.1.50");
             Assert.True(ok, message);
             Assert.Contains(runner.Calls, c =>
-                c.Args.SequenceEqual(new[] { "-s", "192.0.2.10:5555", "install", "-r", apk }));
+                c.Args.SequenceEqual(new[] { "-s", "192.168.1.50:5555", "install", "-r", apk }));
         }
         finally
         {
@@ -94,14 +94,14 @@ public sealed class AdbAndMatcherTests
             Respond = args => args switch
             {
                 ["devices"] => new ProcessResult(0,
-                    "List of devices attached\n192.0.2.10:5555\tunauthorized\n"),
-                ["connect", _] => new ProcessResult(0, "connected to 192.0.2.10:5555"),
+                    "List of devices attached\n192.168.1.50:5555\tunauthorized\n"),
+                ["connect", _] => new ProcessResult(0, "connected to 192.168.1.50:5555"),
                 _ => new ProcessResult(0, "")
             }
         };
         var service = new AdbService(runner, localAppDataDir: Path.GetTempPath(), pathEnv: "");
         var ex = await Assert.ThrowsAsync<IOException>(() =>
-            service.ConnectToTvAsync("adb.exe", "192.0.2.10"));
+            service.ConnectToTvAsync("adb.exe", "192.168.1.50"));
         Assert.Contains("Tillad USB-debugging", ex.Message);
     }
 
@@ -114,13 +114,13 @@ public sealed class AdbAndMatcherTests
             {
                 ["devices"] => new ProcessResult(0, "List of devices attached\n\n"),
                 ["connect", _] => new ProcessResult(1,
-                    "failed to connect to '192.0.2.10:5555': Connection refused"),
+                    "failed to connect to '192.168.1.50:5555': Connection refused"),
                 _ => new ProcessResult(0, "")
             }
         };
         var service = new AdbService(runner, localAppDataDir: Path.GetTempPath(), pathEnv: "");
         var ex = await Assert.ThrowsAsync<IOException>(() =>
-            service.ConnectToTvAsync("adb.exe", "192.0.2.10"));
+            service.ConnectToTvAsync("adb.exe", "192.168.1.50"));
         Assert.Contains("udviklerindstillinger", ex.Message, StringComparison.OrdinalIgnoreCase);
         Assert.Contains("samme netværk", ex.Message);
     }

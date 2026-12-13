@@ -19,9 +19,10 @@ public sealed class SimulatedTv
     {
         Handler = new SimulatedTvHandler();
         Config = new TvConfig(TestHost, "00:11:22:33:44:55", "simbruger", Handler.SimAuthKey);
-        Client = new JointSpaceClient(Config, Handler);
+        Client = new JointSpaceClient(Config, Handler, minRequestInterval: TimeSpan.Zero);
     }
 
     /// <summary>Opret en klient med andre credentials mod samme simulerede TV (til parringstest).</summary>
-    public JointSpaceClient CreateClient(TvConfig config) => new(config, Handler);
+    public JointSpaceClient CreateClient(TvConfig config) =>
+        new(config, Handler, minRequestInterval: TimeSpan.Zero);
 }

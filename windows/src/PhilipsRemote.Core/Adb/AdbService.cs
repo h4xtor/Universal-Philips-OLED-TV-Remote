@@ -33,15 +33,25 @@ public sealed class SystemProcessRunner : IProcessRunner
         var lines = new List<string>();
         async Task Pump(StreamReader reader)
         {
-            while (await reader.ReadLineAsync(ct) is { } line)
+            // Rå adb-output er engelsk og rapporteres aldrig til UI'et;
+            // AdbService oversætter selv til danske statusbeskeder.
+            while (await reader.ReadLineAsync() is { } line)
             {
                 lock (lines) lines.Add(line);
-                if (line.Trim().Length > 0) progress?.Report(line.Trim());
             }
         }
         var stdout = Pump(process.StandardOutput);
         var stderr = Pump(process.StandardError);
-        await process.WaitForExitAsync(ct);
+        try
+        {
+            await process.WaitForExitAsync(ct);
+        }
+        catch (OperationCanceledException)
+        {
+            // Timeout/annullering: dræb processen, så adb ikke hænger videre.
+            try { process.Kill(entireProcessTree: true); } catch { /* allerede væk */ }
+            throw;
+        }
         await Task.WhenAll(stdout, stderr);
         return new ProcessResult(process.ExitCode, string.Join("\n", lines));
     }
@@ -140,8 +150,7 @@ public sealed class AdbService
         {
             throw new IOException(
                 "Kunne ikke downloade Android platform-tools automatisk. " +
-                "Tjek internetforbindelsen, eller installér Android SDK Platform-Tools manuelt. " +
-                $"({ex.Message})", ex);
+                "Tjek internetforbindelsen, eller installér Android SDK Platform-Tools manuelt.", ex);
         }
         finally
         {
@@ -187,17 +196,25 @@ public sealed class AdbService
         IProgress<string>? progress = null, CancellationToken ct = default)
     {
         var devices = await GetDevicesAsync(adb, ct);
-        var usb = devices.FirstOrDefault(d => d.IsAuthorized && !d.IsNetwork);
-        if (usb is not null)
-        {
-            progress?.Report($"Bruger USB-tilsluttet enhed ({usb.Serial}).");
-            return usb;
-        }
 
         if (string.IsNullOrWhiteSpace(tvHost))
+        {
+            // Uden kendt TV-adresse er en godkendt USB-enhed eneste mulighed.
+            var usb = devices.FirstOrDefault(d => d.IsAuthorized && !d.IsNetwork);
+            if (usb is not null)
+            {
+                progress?.Report($"Bruger USB-tilsluttet enhed ({usb.Serial}).");
+                return usb;
+            }
             throw new IOException(
                 "Ingen ADB-enhed fundet, og TV-adressen kendes ikke endnu. " +
                 "Forbind til TV'et først (SØG TV eller CONNECT), eller tilslut en enhed med USB.");
+        }
+
+        if (!Network.PrivateIp.IsPrivate(tvHost.Trim()))
+            throw new IOException(
+                $"'{tvHost.Trim()}' er ikke en privat LAN-adresse. " +
+                "ADB forbindes kun til TV'et på det lokale netværk.");
 
         var serial = $"{tvHost.Trim()}:{TvAdbPort}";
         var existing = devices.FirstOrDefault(d => d.Serial == serial);
@@ -208,7 +225,20 @@ public sealed class AdbService
         }
 
         progress?.Report($"Forbinder til TV'et via ADB ({serial}) …");
-        var connect = await _runner.RunAsync(adb, new[] { "connect", serial }, progress, ct);
+        using var connectTimeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        connectTimeout.CancelAfter(TimeSpan.FromSeconds(30));
+        ProcessResult connect;
+        try
+        {
+            connect = await _runner.RunAsync(adb, new[] { "connect", serial }, null,
+                connectTimeout.Token);
+        }
+        catch (OperationCanceledException) when (!ct.IsCancellationRequested)
+        {
+            throw new IOException(
+                "ADB-forbindelsen til TV'et tog for lang tid. Tjek, at TV'et er tændt, " +
+                "på samme netværk, og at netværksdebugging er slået til på TV'et.");
+        }
         devices = await GetDevicesAsync(adb, ct);
         var device = devices.FirstOrDefault(d => d.Serial == serial);
 
@@ -229,8 +259,7 @@ public sealed class AdbService
             "Kunne ikke forbinde til TV'et via ADB. Tjek på TV'et: " +
             "Indstillinger → Enhedspræferencer → Om → tryk 7 gange på Build for at slå " +
             "udviklerindstillinger til, og slå derefter USB-debugging / netværksdebugging til " +
-            "under Udviklerindstillinger. TV og computer skal være på samme netværk." +
-            (connect.Output.Trim().Length > 0 ? $" (adb sagde: {FirstLine(connect.Output)})" : ""));
+            "under Udviklerindstillinger. TV og computer skal være på samme netværk.");
     }
 
     /// <summary>TJEK ADB-FORBINDELSE: reel status på dansk.</summary>
@@ -246,8 +275,20 @@ public sealed class AdbService
         {
             return (false, ex.Message);
         }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            return (false, "ADB kunne ikke klargøres. Tjek internetforbindelsen og prøv igen.");
+        }
 
-        var devices = await GetDevicesAsync(adb, ct);
+        IReadOnlyList<AdbDevice> devices;
+        try
+        {
+            devices = await GetDevicesAsync(adb, ct);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            return (false, "ADB svarede ikke. Luk og åbn appen igen, eller genstart TV'et.");
+        }
         var authorized = devices.Where(d => d.IsAuthorized).ToList();
         if (authorized.Count > 0)
             return (true, $"ADB klar ({adb}). Godkendt enhed: {string.Join(", ", authorized.Select(d => d.Serial))}.");
@@ -263,6 +304,10 @@ public sealed class AdbService
             catch (IOException ex)
             {
                 return (false, ex.Message);
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                return (false, "ADB-forbindelsen fejlede uventet. Prøv igen om lidt.");
             }
         }
         return (false, $"ADB fundet ({adb}), men ingen enhed er forbundet endnu. " +
@@ -289,11 +334,31 @@ public sealed class AdbService
         {
             return (false, ex.Message);
         }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            return (false, "ADB kunne ikke klargøres. Tjek internetforbindelsen og prøv igen.");
+        }
 
         progress?.Report($"Installerer {Path.GetFileName(apkPath)} på TV'et … (kan tage et minut)");
-        var result = await _runner.RunAsync(adb,
-            new[] { "-s", device.Serial, "install", "-r", apkPath }, progress, ct);
-        return ParseInstallResult(result, Path.GetFileName(apkPath));
+        using var installTimeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        installTimeout.CancelAfter(TimeSpan.FromMinutes(5));
+        try
+        {
+            var result = await _runner.RunAsync(adb,
+                new[] { "-s", device.Serial, "install", "-r", apkPath }, null,
+                installTimeout.Token);
+            return ParseInstallResult(result, Path.GetFileName(apkPath));
+        }
+        catch (OperationCanceledException) when (!ct.IsCancellationRequested)
+        {
+            return (false,
+                "Installationen tog for lang tid og blev afbrudt. Tjek TV-skærmen for en " +
+                "godkendelsesdialog, og prøv igen.");
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            return (false, "Installationen fejlede uventet. Prøv igen om lidt.");
+        }
     }
 
     /// <summary>Oversæt `adb install`-output til dansk resultat/handling.</summary>
@@ -326,10 +391,10 @@ public sealed class AdbService
         };
         if (explanation is not null)
             return (false, $"Installation fejlede ({failure}): {explanation}");
-        var detail = FirstLine(output);
+        // Ukendt fejl: vis kun fejlkoden, aldrig rå engelsk adb-output.
         return (false, "Installation fejlede" +
                        (failure is not null ? $" ({failure})" : "") +
-                       (detail.Length > 0 ? $": {detail}" : "."));
+                       ". Tjek TV-skærmen for en godkendelsesdialog, og prøv igen.");
     }
 
     private static string? ExtractFailureCode(string output)
@@ -343,6 +408,4 @@ public sealed class AdbService
         return output[start..end].Split(':')[0].Trim();
     }
 
-    private static string FirstLine(string output) =>
-        output.Split('\n').Select(l => l.Trim()).FirstOrDefault(l => l.Length > 0) ?? "";
 }

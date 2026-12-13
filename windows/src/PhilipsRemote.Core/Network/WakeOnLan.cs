@@ -18,9 +18,12 @@ public static class WakeOnLan
     {
         if (string.IsNullOrWhiteSpace(mac))
             throw new ArgumentException("MAC-adresse mangler.", nameof(mac));
-        var hex = new string(mac.Where(Uri.IsHexDigit).ToArray()).ToLowerInvariant();
-        if (hex.Length != 12)
-            throw new ArgumentException($"Ugyldig MAC-adresse: '{mac}'.", nameof(mac));
+        var hex = new string(mac.Where(c => c is not (':' or '-' or '.' or ' ')).ToArray())
+            .ToLowerInvariant();
+        if (hex.Length != 12 || !hex.All(Uri.IsHexDigit))
+            throw new ArgumentException(
+                "Ugyldig MAC-adresse — den skal være 12 hex-tegn, fx 00:11:22:33:44:55.",
+                nameof(mac));
         return hex;
     }
 
@@ -43,11 +46,18 @@ public static class WakeOnLan
         return IPAddress.Parse($"{parts[0]}.{parts[1]}.{parts[2]}.255");
     }
 
-    /// <summary>Send magic packet 3 gange til broadcast (subnet + generel broadcast).</summary>
+    /// <summary>
+    /// Send magic packet 3 gange til subnet-broadcast, generel broadcast
+    /// og direkte til TV'ets adresse (unicast virker, hvor broadcast
+    /// blokeres, hvis ARP-tabellen stadig kender TV'et).
+    /// </summary>
     public static async Task SendAsync(string mac, string hostIp, CancellationToken ct = default)
     {
         var packet = BuildMagicPacket(mac);
-        var targets = new[] { SubnetBroadcast(hostIp), IPAddress.Broadcast };
+        var targets = new[]
+        {
+            SubnetBroadcast(hostIp), IPAddress.Broadcast, IPAddress.Parse(hostIp)
+        };
         using var udp = new UdpClient { EnableBroadcast = true };
         foreach (var target in targets)
         {

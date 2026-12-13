@@ -1,24 +1,46 @@
 using System.Net;
 using System.Text;
-using System.Text.Json;
 using System.Text.Json.Nodes;
+using PhilipsRemote.Core.Network;
 
 namespace PhilipsRemote.Simulator;
 
 /// <summary>
 /// Efterligner et Philips-TV's JointSpace v6-svar, så klientlogikken kan testes
 /// uden fysisk TV. Injiceres som HttpMessageHandler i JointSpaceClient.
-/// Kræver Digest-challenge på HTTPS-kald (som et rigtigt TV efter parring),
+/// Kræver og verificerer Digest på HTTPS-kald (som et rigtigt TV efter parring),
 /// og simulerer PIN-parring med PIN-koden i <see cref="ExpectedPin"/>.
+/// Alle requests logges i <see cref="Requests"/>, så tests kan verificere
+/// metode, sti og payload præcis, som klienten sendte dem.
 /// </summary>
 public sealed class SimulatedTvHandler : HttpMessageHandler
 {
+    /// <summary>Én logget request: metode, sti (uden query) og rå JSON-body.</summary>
+    public sealed record SimRequest(string Method, string Path, string? Body,
+        bool HasAuthorization = false)
+    {
+        public JsonObject? Json => Body is null ? null : JsonNode.Parse(Body) as JsonObject;
+    }
+
+    private readonly List<SimRequest> _requests = new();
+    private string _digitBuffer = "";
+
+    /// <summary>Alle modtagne requests i rækkefølge (også 401-challenge-runden).</summary>
+    public IReadOnlyList<SimRequest> Requests => _requests;
+
+    /// <summary>Requests til en given rute, fx "input/key" (uden /6/-præfiks).</summary>
+    public IReadOnlyList<SimRequest> RequestsTo(string route) =>
+        _requests.Where(r => r.Path == $"/6/{route}").ToList();
+
     // ---- Simuleret TV-tilstand ----
     public bool IsOn { get; set; } = true;
     public int Volume { get; set; } = 25;
+    public int VolumeMin { get; set; }
+    public int VolumeMax { get; set; } = 60;
     public bool Muted { get; set; }
     public int CurrentChannelCcid { get; set; } = 101;
     public string? LastKey { get; private set; }
+    public List<string> KeysReceived { get; } = new();
     public string? LastLaunchUri { get; private set; }
     public string? LastLaunchedAppId { get; private set; }
     public bool AmbilightPower { get; set; } = true;
@@ -54,27 +76,51 @@ public sealed class SimulatedTvHandler : HttpMessageHandler
         HttpRequestMessage request, CancellationToken cancellationToken)
     {
         var path = request.RequestUri!.AbsolutePath;
-        var route = path.StartsWith("/6/", StringComparison.Ordinal) ? path[3..] : path;
+        var route = path.StartsWith("/6/", StringComparison.Ordinal) ? path[3..] : path.TrimStart('/');
         var isSecure = request.RequestUri.Scheme == "https";
-        var body = request.Content is null
+        var bodyText = request.Content is null
             ? null
-            : JsonNode.Parse(await request.Content.ReadAsStringAsync(cancellationToken)) as JsonObject;
+            : await request.Content.ReadAsStringAsync(cancellationToken);
+        _requests.Add(new SimRequest(request.Method.Method, path, bodyText,
+            request.Headers.Contains("Authorization")));
+        var body = string.IsNullOrWhiteSpace(bodyText)
+            ? null
+            : JsonNode.Parse(bodyText) as JsonObject;
 
         // Digest-challenge på sikre kald (undtagen pair/request, der er uautoriseret).
         if (isSecure && RequireDigest && route != "pair/request")
         {
             if (request.Headers.TryGetValues("Authorization", out var values) &&
-                values.Any(v => v.StartsWith("Digest", StringComparison.OrdinalIgnoreCase)))
+                values.FirstOrDefault() is { } authorization &&
+                VerifyDigest(authorization, request.Method.Method, path))
             {
                 SawDigestAuthorization = true;
             }
             else
             {
-                var challenge = new HttpResponseMessage(HttpStatusCode.Unauthorized);
+                var challenge = new HttpResponseMessage(HttpStatusCode.Unauthorized)
+                {
+                    Content = new StringContent(
+                        "<html><body><p>Unauthorized</p></body></html>",
+                        Encoding.UTF8, "text/html")
+                };
                 challenge.Headers.TryAddWithoutValidation("WWW-Authenticate",
                     "Digest realm=\"JointSpace\", nonce=\"simnonce123\", qop=auth, algorithm=MD5");
                 return challenge;
             }
+        }
+
+        // I standby svarer et rigtigt TV stadig på system og powerstate,
+        // men de fleste andre kald fejler. Det efterlignes her, så UI'ets
+        // standby-håndtering kan testes.
+        if (!IsOn && route is not ("system" or "powerstate" or "pair/request" or "pair/grant"))
+        {
+            return new HttpResponseMessage(HttpStatusCode.ServiceUnavailable)
+            {
+                Content = new StringContent(
+                    "<html><body><p>Service Unavailable</p></body></html>",
+                    Encoding.UTF8, "text/html")
+            };
         }
 
         return route switch
@@ -84,8 +130,12 @@ public sealed class SimulatedTvHandler : HttpMessageHandler
                 ["name"] = "Simuleret Philips TV",
                 ["model"] = "65OLED865/12 (simulator)",
                 ["serialnumber"] = "SIM12345",
-                ["softwareversion"] = "6.4.0-sim"
+                ["softwareversion"] = "6.4.0-sim",
+                ["api_version"] = new JsonObject { ["Major"] = 6, ["Minor"] = 4, ["Patch"] = 0 }
             }),
+            "powerstate" => request.Method == HttpMethod.Get
+                ? Json(new JsonObject { ["powerstate"] = IsOn ? "On" : "Standby" })
+                : HandlePowerState(body),
             "input/key" => HandleKey(body),
             "audio/volume" => request.Method == HttpMethod.Get ? Json(VolumeJson()) : HandleVolumePost(body),
             "activities/tv" => request.Method == HttpMethod.Get ? Json(CurrentChannelJson()) : HandleTune(body),
@@ -96,7 +146,9 @@ public sealed class SimulatedTvHandler : HttpMessageHandler
             "ambilight/currentconfiguration" => request.Method == HttpMethod.Get
                 ? Json(new JsonObject { ["styleName"] = AmbilightStyle, ["isExpert"] = false, ["menuSetting"] = AmbilightSetting })
                 : HandleAmbilightConfig(body),
-            "ambilight/power" => HandleAmbilightPower(body),
+            "ambilight/power" => request.Method == HttpMethod.Get
+                ? Json(new JsonObject { ["power"] = AmbilightPower ? "On" : "Off" })
+                : HandleAmbilightPower(body),
             "pair/request" => Json(new JsonObject
             {
                 ["auth_key"] = SimAuthKey, ["timestamp"] = SimTimestamp, ["timeout"] = 60
@@ -104,23 +156,78 @@ public sealed class SimulatedTvHandler : HttpMessageHandler
             "pair/grant" => HandlePairGrant(body),
             _ => new HttpResponseMessage(HttpStatusCode.NotFound)
             {
-                Content = new StringContent($"{{ \"error\": \"ukendt rute {route}\" }}", Encoding.UTF8, "application/json")
+                Content = new StringContent(
+                    "<html><body><p>Not Found</p></body></html>", Encoding.UTF8, "text/html")
             }
         };
+    }
+
+    /// <summary>
+    /// Verificér Digest-svaret som et rigtigt TV: password er auth_key'en
+    /// fra parringen (SimAuthKey), uanset brugernavn (device-id).
+    /// </summary>
+    private bool VerifyDigest(string authorization, string method, string uri)
+    {
+        if (!authorization.StartsWith("Digest", StringComparison.OrdinalIgnoreCase))
+            return false;
+        var fields = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var part in authorization["Digest".Length..].Split(','))
+        {
+            var eq = part.IndexOf('=');
+            if (eq <= 0) continue;
+            fields[part[..eq].Trim()] = part[(eq + 1)..].Trim().Trim('"');
+        }
+        if (!fields.TryGetValue("username", out var username) ||
+            !fields.TryGetValue("response", out var response) ||
+            !fields.TryGetValue("nonce", out var nonce) ||
+            !fields.TryGetValue("realm", out var realm))
+            return false;
+
+        var ha1 = DigestAuth.Md5Hex($"{username}:{realm}:{SimAuthKey}");
+        var ha2 = DigestAuth.Md5Hex($"{method.ToUpperInvariant()}:{uri}");
+        var expected = fields.TryGetValue("qop", out var qop) && qop == "auth"
+            ? DigestAuth.Md5Hex(
+                $"{ha1}:{nonce}:{fields.GetValueOrDefault("nc", "00000001")}:" +
+                $"{fields.GetValueOrDefault("cnonce", "")}:auth:{ha2}")
+            : DigestAuth.Md5Hex($"{ha1}:{nonce}:{ha2}");
+        return string.Equals(expected, response, StringComparison.OrdinalIgnoreCase);
+    }
+
+    private HttpResponseMessage HandlePowerState(JsonObject? body)
+    {
+        var state = body?["powerstate"]?.GetValue<string>();
+        if (state == "On") IsOn = true;
+        else if (state == "Standby") IsOn = false;
+        return Json(new JsonObject());
     }
 
     private HttpResponseMessage HandleKey(JsonObject? body)
     {
         var key = body?["key"]?.GetValue<string>() ?? "";
         LastKey = key;
+        KeysReceived.Add(key);
         switch (key)
         {
             case "Standby": IsOn = !IsOn; break;
-            case "VolumeUp": Volume = Math.Min(100, Volume + 5); Muted = false; break;
-            case "VolumeDown": Volume = Math.Max(0, Volume - 5); Muted = false; break;
+            case "VolumeUp": Volume = Math.Min(VolumeMax, Volume + 1); Muted = false; break;
+            case "VolumeDown": Volume = Math.Max(VolumeMin, Volume - 1); Muted = false; break;
             case "Mute": Muted = !Muted; break;
             case "ChannelStepUp": StepChannel(+1); break;
             case "ChannelStepDown": StepChannel(-1); break;
+            case "AmbilightOnOff": AmbilightPower = !AmbilightPower; break;
+            case "Confirm":
+                // Cifferindtastning + OK tuner til preset, som på et rigtigt TV.
+                if (int.TryParse(_digitBuffer, out var preset) &&
+                    Channels.FirstOrDefault(c => c.Preset == preset) is { } target)
+                    CurrentChannelCcid = target.Ccid;
+                _digitBuffer = "";
+                break;
+            default:
+                if (key.StartsWith("Digit", StringComparison.Ordinal) && key.Length == 6)
+                    _digitBuffer += key[5];
+                else
+                    _digitBuffer = "";
+                break;
         }
         return Json(new JsonObject());
     }
@@ -135,13 +242,13 @@ public sealed class SimulatedTvHandler : HttpMessageHandler
 
     private JsonObject VolumeJson() => new()
     {
-        ["current"] = Volume, ["muted"] = Muted, ["min"] = 0, ["max"] = 100
+        ["current"] = Volume, ["muted"] = Muted, ["min"] = VolumeMin, ["max"] = VolumeMax
     };
 
     private HttpResponseMessage HandleVolumePost(JsonObject? body)
     {
         if (body?["current"] is JsonValue v && v.TryGetValue<int>(out var current))
-            Volume = Math.Clamp(current, 0, 100);
+            Volume = Math.Clamp(current, VolumeMin, VolumeMax);
         if (body?["muted"] is JsonValue m && m.TryGetValue<bool>(out var muted))
             Muted = muted;
         return Json(new JsonObject());

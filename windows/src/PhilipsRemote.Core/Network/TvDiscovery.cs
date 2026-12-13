@@ -34,6 +34,11 @@ public sealed record DiscoveredTv(string Host, string Location, string? Server,
 /// </summary>
 public static class TvDiscovery
 {
+    private static readonly HttpClient SharedProbeClient = new()
+    {
+        Timeout = Timeout.InfiniteTimeSpan
+    };
+
     public const string MulticastAddress = "239.255.255.250";
     public const int MulticastPort = 1900;
     public const int JointSpacePort = 1925;
@@ -124,11 +129,15 @@ public static class TvDiscovery
             var name = Get("name");
             var model = Get("model");
             var hasIdentity = !string.IsNullOrWhiteSpace(name) || !string.IsNullOrWhiteSpace(model);
+            // Et Philips /system-svar har model + softwareversion (+ typisk
+            // serialnumber). En tilfældig enhed med name+serialnumber alene
+            // er ikke nok — den skal enten nævne Philips eller have hele
+            // Philips-feltsættet.
+            var mentionsPhilips = json.Contains("philips", StringComparison.OrdinalIgnoreCase);
             var hasPhilipsFields =
-                Get("softwareversion") is not null ||
-                Get("serialnumber") is not null ||
-                json.Contains("philips", StringComparison.OrdinalIgnoreCase);
-            return (hasIdentity && hasPhilipsFields, name, model);
+                Get("model") is not null && Get("softwareversion") is not null &&
+                (Get("serialnumber") is not null || name is not null);
+            return (hasIdentity && (mentionsPhilips || hasPhilipsFields), name, model);
         }
         catch (JsonException)
         {
@@ -176,20 +185,29 @@ public static class TvDiscovery
     /// </summary>
     public static IReadOnlyList<(IPAddress Address, IPAddress Mask)> LocalSubnets()
     {
-        var subnets = new List<(IPAddress, IPAddress)>();
+        var subnets = new List<(IPAddress Address, IPAddress Mask, bool HasGateway)>();
         foreach (var nic in NetworkInterface.GetAllNetworkInterfaces())
         {
             if (nic.OperationalStatus != OperationalStatus.Up) continue;
             if (nic.NetworkInterfaceType == NetworkInterfaceType.Loopback) continue;
-            foreach (var unicast in nic.GetIPProperties().UnicastAddresses)
+            var properties = nic.GetIPProperties();
+            // Grænseflader med gateway er det rigtige hjemmenetværk;
+            // virtuelle kort (Hyper-V/VPN) uden gateway scannes sidst.
+            var hasGateway = properties.GatewayAddresses.Any(g =>
+                g.Address.AddressFamily == AddressFamily.InterNetwork &&
+                !g.Address.Equals(IPAddress.Any));
+            foreach (var unicast in properties.UnicastAddresses)
             {
                 if (unicast.Address.AddressFamily != AddressFamily.InterNetwork) continue;
                 if (!PrivateIp.IsPrivate(unicast.Address.ToString())) continue;
                 if (unicast.IPv4Mask is null) continue;
-                subnets.Add((unicast.Address, unicast.IPv4Mask));
+                subnets.Add((unicast.Address, unicast.IPv4Mask, hasGateway));
             }
         }
-        return subnets;
+        return subnets
+            .OrderByDescending(s => s.HasGateway)
+            .Select(s => (s.Address, s.Mask))
+            .ToList();
     }
 
     /// <summary>
@@ -223,12 +241,16 @@ public static class TvDiscovery
             progress?.Report($"Fandt {ordered.Count} enhed(er) via SSDP — verificerer mod TV'et …");
         foreach (var candidate in ordered)
         {
+            // Alle Philips-nævnende kandidater verificeres (der kan være
+            // flere TV på netværket — UI'et vælger det gemte først).
+            // Øvrige enheder probes kun, indtil ét TV er verificeret.
+            if (verified.Count > 0 && !candidate.MentionsPhilips)
+                continue;
             var probe = await ProbeSystemAsync(candidate.Tv.Host, null, token).ConfigureAwait(false);
             if (probe.IsPhilips)
                 verified.Add(candidate.Tv with { Name = probe.Name, Model = probe.Model });
             else if (candidate.MentionsPhilips)
                 unverifiedPhilips.Add(candidate.Tv);
-            if (verified.Count > 0) break;
         }
         if (verified.Count > 0) return verified;
 
@@ -254,18 +276,22 @@ public static class TvDiscovery
         string host, HttpMessageHandler? handler = null, CancellationToken ct = default)
     {
         if (!PrivateIp.IsPrivate(host)) return (false, null, null);
-        using var http = new HttpClient(handler ?? new HttpClientHandler())
-        {
-            Timeout = TimeSpan.FromMilliseconds(900),
-        };
+        // Delt klient til subnet-scan (hundreder af værter): én HttpClient
+        // pr. vært udtømmer sockets. Timeout sættes pr. request i stedet.
+        using var owned = handler is null ? null : new HttpClient(handler);
+        var http = owned ?? SharedProbeClient;
         foreach (var path in new[] { "/6/system", "/1/system" })
         {
             try
             {
+                using var requestTimeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
+                requestTimeout.CancelAfter(TimeSpan.FromMilliseconds(900));
                 using var response = await http.GetAsync(
-                    $"http://{host}:{JointSpacePort}{path}", ct).ConfigureAwait(false);
+                    $"http://{host}:{JointSpacePort}{path}", requestTimeout.Token)
+                    .ConfigureAwait(false);
                 if (!response.IsSuccessStatusCode) continue;
-                var json = await response.Content.ReadAsStringAsync(ct).ConfigureAwait(false);
+                var json = await response.Content.ReadAsStringAsync(requestTimeout.Token)
+                    .ConfigureAwait(false);
                 var identified = IdentifySystemJson(json);
                 if (identified.IsPhilips) return identified;
             }

@@ -41,7 +41,8 @@ public sealed class FavoritesStore
                 ? new HashSet<int>(list)
                 : new HashSet<int>();
         }
-        catch (JsonException)
+        catch (Exception ex) when (ex is JsonException or IOException
+                                   or UnauthorizedAccessException)
         {
             return new HashSet<int>();
         }
@@ -51,6 +52,8 @@ public sealed class FavoritesStore
     {
         var dir = Path.GetDirectoryName(_file);
         if (!string.IsNullOrEmpty(dir)) Directory.CreateDirectory(dir);
-        File.WriteAllText(_file, JsonSerializer.Serialize(_favorites.OrderBy(x => x)));
+        var temp = _file + ".tmp";
+        File.WriteAllText(temp, JsonSerializer.Serialize(_favorites.OrderBy(x => x)));
+        File.Move(temp, _file, overwrite: true);
     }
 }

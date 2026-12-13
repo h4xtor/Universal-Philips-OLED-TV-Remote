@@ -40,22 +40,34 @@ public sealed class JointSpaceClient : IDisposable
     private readonly Action<string>? _onFirstUse;
     private string? _pinnedFingerprint;
 
+    // TV'et bryder sig ikke om parallelle kald eller meget hurtige
+    // gentagelser (D-pad holdt nede): kald serialiseres og paces som i
+    // referenceklienten (mindst 120 ms mellem requests).
+    private readonly SemaphoreSlim _gate = new(1, 1);
+    private readonly TimeSpan _minRequestInterval;
+    private DateTimeOffset _lastRequestAt = DateTimeOffset.MinValue;
+    private int _apiVersion = 6;
+
     /// <summary>
     /// Sikre kald (HTTPS 1926) går gennem TOFU-pinning, medmindre en handler
     /// injiceres (simulatoren/test): TV'ets selvsignerede certifikat accepteres
     /// kun, hvis fingeraftrykket matcher den gemte pin — eller pinner ved
     /// første forbindelse, hvor fingeraftrykket gemmes via onFirstUse.
     /// </summary>
-    public JointSpaceClient(TvConfig config, HttpMessageHandler? handler = null)
-        : this(config, onFirstUse: null, handler)
+    public JointSpaceClient(TvConfig config, HttpMessageHandler? handler = null,
+        TimeSpan? minRequestInterval = null)
+        : this(config, onFirstUse: null, handler, minRequestInterval)
     {
     }
 
-    public JointSpaceClient(TvConfig config, Action<string>? onFirstUse, HttpMessageHandler? handler = null)
+    public JointSpaceClient(TvConfig config, Action<string>? onFirstUse,
+        HttpMessageHandler? handler = null, TimeSpan? minRequestInterval = null)
     {
         PrivateIp.EnsurePrivate(config.Host);
         _config = config;
+        MacAddress = config.MacAddress;
         _onFirstUse = onFirstUse;
+        _minRequestInterval = minRequestInterval ?? TimeSpan.FromMilliseconds(120);
         _http = new HttpClient(handler ?? TofuPinning.CreateHandler(
             () => PinnedFingerprint,
             fp => { _pinnedFingerprint = fp; _onFirstUse?.Invoke(fp); }))
@@ -71,17 +83,47 @@ public sealed class JointSpaceClient : IDisposable
     public string? PinnedFingerprint => _pinnedFingerprint ?? _config.PinnedFingerprint;
 
     public string Host => _config.Host;
-    private string PlainBase => $"http://{_config.Host}:1925/6/";
-    private string SecureBase => $"https://{_config.Host}:1926/6/";
+
+    /// <summary>MAC til Wake-on-LAN; kan sættes efter ARP-opslag.</summary>
+    public string? MacAddress { get; set; }
+
+    /// <summary>JointSpace API-version (fra /system; 6 indtil andet er set).</summary>
+    public int ApiVersion => _apiVersion;
+
+    private string PlainBase => $"http://{_config.Host}:1925/{_apiVersion}/";
+    private string SecureBase => $"https://{_config.Host}:1926/{_apiVersion}/";
 
     // ---------- System / probe ----------
 
     public async Task<SystemInfo> GetSystemAsync(CancellationToken ct = default)
     {
         var json = await SendAsync(HttpMethod.Get, PlainBase, "system", null, useDigest: false, ct);
+        // TV'et oplyser selv sin API-version; brug den til efterfølgende kald.
+        var major = Int(json?["api_version"] as JsonObject, "Major");
+        if (major is > 0) _apiVersion = major.Value;
         return new SystemInfo(
-            Str(json, "name"), Str(json, "model"), Str(json, "serialnumber"), Str(json, "softwareversion"));
+            Str(json, "name"), Str(json, "model"), Str(json, "serialnumber"),
+            Str(json, "softwareversion"), major);
     }
+
+    // ---------- Strøm ----------
+
+    /// <summary>true = tændt, false = standby, null = TV'et oplyste det ikke.</summary>
+    public async Task<bool?> GetPowerStateAsync(CancellationToken ct = default)
+    {
+        var json = await SendAsync(HttpMethod.Get, SecureBase, "powerstate", null, useDigest: true, ct);
+        return Str(json, "powerstate") switch
+        {
+            "On" => true,
+            "Standby" => false,
+            _ => null
+        };
+    }
+
+    /// <summary>Tænd eller sæt i standby via powerstate (ikke Standby-tasten).</summary>
+    public Task SetPowerStateAsync(bool on, CancellationToken ct = default) =>
+        SendAsync(HttpMethod.Post, SecureBase, "powerstate",
+            new JsonObject { ["powerstate"] = on ? "On" : "Standby" }, useDigest: true, ct);
 
     /// <summary>Probe til efter Wake-on-LAN: true hvis TV'et svarer på system.</summary>
     public async Task<bool> ProbeAsync(int attempts = 4, CancellationToken ct = default)
@@ -93,18 +135,30 @@ public sealed class JointSpaceClient : IDisposable
                 var info = await GetSystemAsync(ct);
                 if (info.IsReachable) return true;
             }
-            catch (HttpRequestException) { /* TV ikke vågent endnu */ }
-            catch (TaskCanceledException) { /* timeout — prøv igen */ }
-            await Task.Delay(800, ct);
+            catch (Exception ex) when (ex is HttpRequestException or IOException)
+            {
+                // TV ikke vågent endnu — prøv igen.
+            }
+            catch (TaskCanceledException) when (!ct.IsCancellationRequested)
+            {
+                // Timeout på ét forsøg — prøv igen.
+            }
+            if (i < attempts - 1)
+                await Task.Delay(800, ct);
         }
         return false;
     }
 
     // ---------- Taster / lyd / kanal ----------
 
-    public Task SendKeyAsync(string key, CancellationToken ct = default) =>
-        SendAsync(HttpMethod.Post, SecureBase, "input/key",
+    public Task SendKeyAsync(string key, CancellationToken ct = default)
+    {
+        if (string.IsNullOrWhiteSpace(key) ||
+            !key.All(c => char.IsLetterOrDigit(c) || c == '_'))
+            throw new ArgumentException("Ugyldig fjernbetjeningskommando.", nameof(key));
+        return SendAsync(HttpMethod.Post, SecureBase, "input/key",
             new JsonObject { ["key"] = key }, useDigest: true, ct);
+    }
 
     public async Task<VolumeState> GetVolumeAsync(CancellationToken ct = default)
     {
@@ -115,22 +169,41 @@ public sealed class JointSpaceClient : IDisposable
             Int(json, "min"), Int(json, "max"));
     }
 
-    public Task SetVolumeAsync(int current, CancellationToken ct = default) =>
-        SendAsync(HttpMethod.Post, SecureBase, "audio/volume",
-            new JsonObject { ["current"] = Math.Clamp(current, 0, 100) }, useDigest: true, ct);
+    /// <summary>
+    /// Sæt lydstyrke som referenceklienten: hent aktuel tilstand først,
+    /// klem til TV'ets eget min/max (typisk 0–60, ikke 0–100), og send
+    /// altid både current og muted — TV'et afviser/ignorerer ellers.
+    /// </summary>
+    public async Task<VolumeState> SetVolumeAsync(int current, bool? muted = null,
+        CancellationToken ct = default)
+    {
+        var state = await GetVolumeAsync(ct);
+        var target = Math.Clamp(current, state.Min ?? 0, state.Max ?? 100);
+        var targetMuted = muted ?? state.Muted;
+        await SendAsync(HttpMethod.Post, SecureBase, "audio/volume",
+            new JsonObject { ["current"] = target, ["muted"] = targetMuted },
+            useDigest: true, ct);
+        return state with { Current = target, Muted = targetMuted };
+    }
 
-    public Task SetMutedAsync(bool muted, CancellationToken ct = default) =>
-        SendAsync(HttpMethod.Post, SecureBase, "audio/volume",
-            new JsonObject { ["muted"] = muted }, useDigest: true, ct);
+    public async Task<VolumeState> SetMutedAsync(bool muted, CancellationToken ct = default)
+    {
+        var state = await GetVolumeAsync(ct);
+        await SendAsync(HttpMethod.Post, SecureBase, "audio/volume",
+            new JsonObject { ["current"] = state.Current, ["muted"] = muted },
+            useDigest: true, ct);
+        return state with { Muted = muted };
+    }
 
     public async Task<Channel?> GetCurrentChannelAsync(CancellationToken ct = default)
     {
         var json = await SendAsync(HttpMethod.Get, SecureBase, "activities/tv", null, useDigest: true, ct);
         var channel = json?["channel"] as JsonObject;
-        if (channel is null) return null;
-        var listId = (json?["channelList"] as JsonObject)?["id"]?.GetValue<string>() ?? "all";
+        // Ved HDMI/app-kilde er channel tom eller uden ccid: ingen live-kanal.
+        if (channel is null || Int(channel, "ccid") is not > 0) return null;
+        var listId = Str(json?["channelList"] as JsonObject, "id") ?? "all";
         return new Channel(
-            Int(channel, "ccid") ?? 0,
+            Int(channel, "ccid")!.Value,
             Int(channel, "preset") ?? 0,
             Str(channel, "name") ?? "",
             listId);
@@ -148,10 +221,12 @@ public sealed class JointSpaceClient : IDisposable
             foreach (var node in channels)
             {
                 if (node is not JsonObject o) continue;
+                if (Int(o, "ccid") is not > 0) continue;
+                var name = Str(o, "name")?.Trim();
                 result.Add(new Channel(
-                    Int(o, "ccid") ?? 0,
+                    Int(o, "ccid")!.Value,
                     Int(o, "preset") ?? 0,
-                    Str(o, "name") ?? "",
+                    string.IsNullOrEmpty(name) ? $"Kanal {Int(o, "ccid")}" : name,
                     Str(o, "listId") ?? listId));
             }
         }
@@ -178,13 +253,18 @@ public sealed class JointSpaceClient : IDisposable
             .ToList();
     }
 
-    public Task TuneChannelAsync(Channel channel, CancellationToken ct = default) =>
-        SendAsync(HttpMethod.Post, SecureBase, "activities/tv",
+    public Task TuneChannelAsync(Channel channel, CancellationToken ct = default)
+    {
+        if (channel.Ccid <= 0)
+            throw new ArgumentException(
+                "Kanalen har ingen TV-ccid og kan ikke stilles ind direkte.", nameof(channel));
+        return SendAsync(HttpMethod.Post, SecureBase, "activities/tv",
             new JsonObject
             {
                 ["channelList"] = new JsonObject { ["id"] = channel.ListId },
                 ["channel"] = new JsonObject { ["ccid"] = channel.Ccid }
             }, useDigest: true, ct);
+    }
 
     // ---------- Apps / kilder ----------
 
@@ -198,10 +278,11 @@ public sealed class JointSpaceClient : IDisposable
             foreach (var node in apps)
             {
                 i++;
-                if (node is not JsonObject o || o["intent"] is null) continue;
+                if (node is not JsonObject o || o["intent"] is not JsonObject) continue;
+                var label = Str(o, "label")?.Trim();
                 result.Add(new TvApplication(
                     Str(o, "id") ?? $"app{i}",
-                    Str(o, "label") ?? $"App {i}",
+                    string.IsNullOrEmpty(label) ? $"App {i}" : label,
                     o["intent"]?.ToJsonString()));
             }
         }
@@ -210,7 +291,15 @@ public sealed class JointSpaceClient : IDisposable
 
     public Task LaunchApplicationAsync(TvApplication app, CancellationToken ct = default)
     {
-        var intent = app.IntentJson is null ? new JsonObject() : JsonNode.Parse(app.IntentJson) as JsonObject ?? new JsonObject();
+        JsonObject? intent = null;
+        if (!string.IsNullOrWhiteSpace(app.IntentJson))
+        {
+            try { intent = JsonNode.Parse(app.IntentJson) as JsonObject; }
+            catch (System.Text.Json.JsonException) { intent = null; }
+        }
+        if (intent is null)
+            throw new InvalidOperationException(
+                $"{app.Label} har ingen startkommando på TV'et og kan ikke startes herfra.");
         return SendAsync(HttpMethod.Post, SecureBase, "activities/launch",
             new JsonObject { ["intent"] = intent }, useDigest: true, ct);
     }
@@ -280,14 +369,29 @@ public sealed class JointSpaceClient : IDisposable
         SendAsync(HttpMethod.Post, SecureBase, "ambilight/power",
             new JsonObject { ["power"] = on ? "On" : "Off" }, useDigest: true, ct);
 
+    /// <summary>true = Ambilight tændt, false = slukket, null = ikke oplyst.</summary>
+    public async Task<bool?> GetAmbilightPowerAsync(CancellationToken ct = default)
+    {
+        var json = await SendAsync(HttpMethod.Get, SecureBase, "ambilight/power", null,
+            useDigest: true, ct);
+        return Str(json, "power") switch
+        {
+            "On" => true,
+            "Off" => false,
+            _ => null
+        };
+    }
+
     // ---------- Wake-on-LAN ----------
 
     /// <summary>Send WOL og prob derefter, om TV'et vågnede. Kræver MAC i lokal konfiguration.</summary>
     public async Task<bool> WakeAsync(CancellationToken ct = default)
     {
-        if (string.IsNullOrWhiteSpace(_config.MacAddress))
-            throw new InvalidOperationException("MAC-adresse mangler i lokal konfiguration — Wake-on-LAN kan ikke sendes.");
-        await WakeOnLan.SendAsync(_config.MacAddress, _config.Host, ct);
+        if (string.IsNullOrWhiteSpace(MacAddress))
+            throw new InvalidOperationException(
+                "TV'ets MAC-adresse kendes ikke endnu, så Wake-on-LAN kan ikke sendes. " +
+                "Forbind til TV'et, mens det er tændt, så findes MAC-adressen automatisk.");
+        await WakeOnLan.SendAsync(MacAddress, _config.Host, ct);
         return await ProbeAsync(ct: ct);
     }
 
@@ -317,24 +421,70 @@ public sealed class JointSpaceClient : IDisposable
             return req;
         }
 
-        using var first = Build(null);
-        using var response = await _http.SendAsync(first, ct);
-
-        if (response.StatusCode == HttpStatusCode.Unauthorized && useDigest && _config.HasCredentials)
+        await _gate.WaitAsync(ct);
+        try
         {
-            var challengeHeader = response.Headers.WwwAuthenticate.FirstOrDefault()?.ToString();
-            if (challengeHeader is null)
-                throw new TvNotPairedException(credentialsRejected: true);
-            var challenge = DigestAuth.ParseChallenge(challengeHeader);
-            var authorization = DigestAuth.BuildAuthorizationHeader(
-                challenge, _config.Username!, _config.AuthKey!,
-                method.Method, uri.AbsolutePath);
-            using var second = Build(authorization);
-            using var retry = await _http.SendAsync(second, ct);
-            return await ReadJsonAsync(retry, path, ct);
-        }
+            var wait = _lastRequestAt + _minRequestInterval - DateTimeOffset.UtcNow;
+            if (wait > TimeSpan.Zero)
+                await Task.Delay(wait, ct);
 
-        return await ReadJsonAsync(response, path, ct);
+            using var first = Build(null);
+            using var response = await SendHttpAsync(first, ct);
+
+            if (response.StatusCode == HttpStatusCode.Unauthorized && useDigest && _config.HasCredentials)
+            {
+                var challengeHeader = response.Headers.WwwAuthenticate.FirstOrDefault()?.ToString();
+                if (challengeHeader is null)
+                    throw new TvNotPairedException(credentialsRejected: true);
+                DigestAuth.Challenge challenge;
+                try
+                {
+                    challenge = DigestAuth.ParseChallenge(challengeHeader);
+                }
+                catch (FormatException)
+                {
+                    throw new TvNotPairedException(credentialsRejected: true);
+                }
+                var authorization = DigestAuth.BuildAuthorizationHeader(
+                    challenge, _config.Username!, _config.AuthKey!,
+                    method.Method, uri.AbsolutePath);
+                using var second = Build(authorization);
+                using var retry = await SendHttpAsync(second, ct);
+                return await ReadJsonAsync(retry, path, ct);
+            }
+
+            return await ReadJsonAsync(response, path, ct);
+        }
+        finally
+        {
+            _lastRequestAt = DateTimeOffset.UtcNow;
+            _gate.Release();
+        }
+    }
+
+    /// <summary>
+    /// Send med dansk fejlbesked: netværksfejl og timeout må aldrig nå
+    /// UI'et som engelske undtagelser.
+    /// </summary>
+    private async Task<HttpResponseMessage> SendHttpAsync(HttpRequestMessage request,
+        CancellationToken ct)
+    {
+        try
+        {
+            return await _http.SendAsync(request, ct);
+        }
+        catch (TaskCanceledException) when (!ct.IsCancellationRequested)
+        {
+            throw new IOException(
+                $"TV'et på {_config.Host} svarede ikke i tide. " +
+                "Kontrollér, at TV'et er tændt og på samme netværk som computeren.");
+        }
+        catch (HttpRequestException)
+        {
+            throw new IOException(
+                $"Ingen kontakt til TV'et på {_config.Host}. " +
+                "Kontrollér strøm, netværk (samme LAN/Wi-Fi) og IP-adresse.");
+        }
     }
 
     private async Task<JsonObject?> ReadJsonAsync(HttpResponseMessage response, string path, CancellationToken ct)
@@ -344,13 +494,23 @@ public sealed class JointSpaceClient : IDisposable
             throw new TvNotPairedException(credentialsRejected: _config.HasCredentials);
         if (!response.IsSuccessStatusCode)
         {
-            var detail = SanitizeErrorBody(text);
-            throw new HttpRequestException(
-                $"JointSpace '{path}' fejlede: {(int)response.StatusCode} {response.ReasonPhrase}" +
-                (detail.Length > 0 ? $" — {detail}" : ""));
+            // TV'ets fejlside (HTML, engelsk) vises aldrig råt i UI'et.
+            throw new IOException(response.StatusCode == HttpStatusCode.ServiceUnavailable
+                ? "TV'et er på standby eller optaget og afviste kommandoen. " +
+                  "Tænd TV'et (TÆND eller VÆK (WOL)) og prøv igen."
+                : $"TV'et afviste kommandoen ({path}, HTTP {(int)response.StatusCode}). " +
+                  "Prøv igen, eller genstart TV'et, hvis det fortsætter.");
         }
         if (string.IsNullOrWhiteSpace(text)) return null;
-        return JsonNode.Parse(text) as JsonObject;
+        try
+        {
+            return JsonNode.Parse(text) as JsonObject
+                ?? throw new IOException($"TV'et sendte et uventet svarformat fra {path}.");
+        }
+        catch (System.Text.Json.JsonException)
+        {
+            throw new IOException($"TV'et sendte et ugyldigt svar fra {path}.");
+        }
     }
 
     /// <summary>
@@ -381,5 +541,9 @@ public sealed class JointSpaceClient : IDisposable
     private static bool? Bool(JsonObject? o, string key) =>
         o is not null && o[key] is JsonValue v && v.TryGetValue<bool>(out var b) ? b : null;
 
-    public void Dispose() => _http.Dispose();
+    public void Dispose()
+    {
+        _http.Dispose();
+        _gate.Dispose();
+    }
 }

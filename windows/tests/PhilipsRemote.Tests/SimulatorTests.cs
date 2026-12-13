@@ -35,11 +35,15 @@ public class SimulatorTests
     }
 
     [Fact]
-    public async Task Volume_KlemmesTil0_100()
+    public async Task Volume_KlemmesTilTvetsMax()
     {
+        // Rigtige Philips-TV har typisk max 60, ikke 100 — klienten skal
+        // klemme til TV'ets eget max fra GET audio/volume.
         var tv = new SimulatedTv();
         await tv.Client.SetVolumeAsync(250);
-        Assert.Equal(100, (await tv.Client.GetVolumeAsync()).Current);
+        Assert.Equal(tv.Handler.VolumeMax, (await tv.Client.GetVolumeAsync()).Current);
+        await tv.Client.SetVolumeAsync(-5);
+        Assert.Equal(0, (await tv.Client.GetVolumeAsync()).Current);
     }
 
     [Fact]
@@ -47,7 +51,7 @@ public class SimulatorTests
     {
         var tv = new SimulatedTv();
         await tv.Client.SendKeyAsync(Keys.VolumeUp);
-        Assert.Equal(30, tv.Handler.Volume);
+        Assert.Equal(26, tv.Handler.Volume);
         await tv.Client.SendKeyAsync(Keys.Mute);
         Assert.True(tv.Handler.Muted);
         Assert.Equal(Keys.Mute, tv.Handler.LastKey);
@@ -60,8 +64,13 @@ public class SimulatorTests
         Assert.True(tv.Handler.IsOn);
         await tv.Client.SendKeyAsync(Keys.Standby);
         Assert.False(tv.Handler.IsOn);
-        await tv.Client.SendKeyAsync(Keys.Standby);
+        Assert.False(await tv.Client.GetPowerStateAsync());
+        // I standby afviser TV'et tastekald; tænd sker via powerstate/WOL.
+        await Assert.ThrowsAsync<IOException>(
+            () => tv.Client.SendKeyAsync(Keys.Standby));
+        await tv.Client.SetPowerStateAsync(true);
         Assert.True(tv.Handler.IsOn);
+        Assert.True(await tv.Client.GetPowerStateAsync());
     }
 
     [Fact]

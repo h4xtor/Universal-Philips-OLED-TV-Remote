@@ -16,6 +16,8 @@ public sealed class EpgService
     private readonly HttpClient _http;
     private readonly string _cachePath;
     private readonly string _feedUrl;
+    // Opstartshentning og OPDATÉR GUIDE må ikke skrive cachen samtidig.
+    private readonly SemaphoreSlim _gate = new(1, 1);
 
     public EpgService(HttpClient http, string cachePath, string feedUrl = EpgChannels.FeedUrl)
     {
@@ -32,18 +34,26 @@ public sealed class EpgService
     public async Task<EpgGuide?> GetGuideAsync(bool forceRefresh = false,
                                                CancellationToken cancellationToken = default)
     {
-        var cached = await LoadCacheAsync(cancellationToken).ConfigureAwait(false);
-        if (!forceRefresh && cached is not null &&
-            DateTimeOffset.UtcNow - cached.FetchedAt < MaxCacheAge)
-            return cached;
-
+        await _gate.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
         {
-            return await FetchAsync(cancellationToken).ConfigureAwait(false);
+            var cached = await LoadCacheAsync(cancellationToken).ConfigureAwait(false);
+            if (!forceRefresh && cached is not null &&
+                DateTimeOffset.UtcNow - cached.FetchedAt < MaxCacheAge)
+                return cached;
+
+            try
+            {
+                return await FetchAsync(cancellationToken).ConfigureAwait(false);
+            }
+            catch (Exception) when (!cancellationToken.IsCancellationRequested)
+            {
+                return cached;
+            }
         }
-        catch (Exception) when (!cancellationToken.IsCancellationRequested)
+        finally
         {
-            return cached;
+            _gate.Release();
         }
     }
 
@@ -62,7 +72,14 @@ public sealed class EpgService
         var now = DateTimeOffset.UtcNow;
         // Behold kun programmer fra de seneste 12 timer og frem.
         var guide = XmlTvParser.Parse(gzip, now, keepFrom: now - TimeSpan.FromHours(12));
-        await SaveCacheAsync(guide, cancellationToken).ConfigureAwait(false);
+        try
+        {
+            await SaveCacheAsync(guide, cancellationToken).ConfigureAwait(false);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            // Cache er bedst-muligt: den friske guide bruges alligevel.
+        }
         return guide;
     }
 
