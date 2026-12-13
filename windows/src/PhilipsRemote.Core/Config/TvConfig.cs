@@ -30,10 +30,15 @@ public sealed record TvConfig(string Host, string? MacAddress, string? Username,
         string? key = Environment.GetEnvironmentVariable(EnvAuthKey);
         string? fingerprint = Environment.GetEnvironmentVariable(EnvPinnedFingerprint);
 
-        var dir = baseDirectory ?? AppContext.BaseDirectory;
-        var file = Path.Combine(dir, "appsettings.local.json");
-        if (File.Exists(file))
+        // Læs ved siden af app'en først, derefter i LocalApplicationData
+        // (derhen gemmes der, hvis app-mappen ikke er skrivbar).
+        var dirs = baseDirectory is not null
+            ? new[] { baseDirectory }
+            : new[] { AppContext.BaseDirectory, LocalAppDataDir };
+        foreach (var dir in dirs)
         {
+            var file = Path.Combine(dir, "appsettings.local.json");
+            if (!File.Exists(file)) continue;
             using var doc = JsonDocument.Parse(File.ReadAllText(file));
             var root = doc.RootElement;
             host ??= Get(root, "TvHost");
@@ -51,13 +56,35 @@ public sealed record TvConfig(string Host, string? MacAddress, string? Username,
         return new TvConfig(host, mac, user, key, fingerprint);
     }
 
+    private static string LocalAppDataDir => Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+        "PhilipsRemote");
+
     /// <summary>
     /// Gem konfigurationen i appsettings.local.json ved siden af app'en.
+    /// Er app-mappen ikke skrivbar (fx EXE i en beskyttet mappe), gemmes i
+    /// LocalApplicationData i stedet, så et fundet TV ikke går tabt.
     /// Filen er lokal og dækket af windows/.gitignore — den committes aldrig.
     /// </summary>
     public void Save(string? baseDirectory = null)
     {
-        var dir = baseDirectory ?? AppContext.BaseDirectory;
+        if (baseDirectory is not null)
+        {
+            SaveTo(baseDirectory);
+            return;
+        }
+        try
+        {
+            SaveTo(AppContext.BaseDirectory);
+        }
+        catch (Exception)
+        {
+            SaveTo(LocalAppDataDir);
+        }
+    }
+
+    private void SaveTo(string dir)
+    {
         var file = Path.Combine(dir, "appsettings.local.json");
         var values = new Dictionary<string, string?>();
         if (!string.IsNullOrWhiteSpace(Host)) values["TvHost"] = Host;

@@ -42,8 +42,11 @@ public partial class MainWindow : Window
     private readonly EpgService _epg;
     private readonly ObservableCollection<GuideRow> _guideRows = new();
 
-    /// <summary>Én række i TV-guiden: kanal + nu/næste som tekst.</summary>
-    public sealed record GuideRow(int Preset, string Name, string NowText, string NextText);
+    /// <summary>Én række i TV-guiden: YouSee-kanal + nu/næste som tekst.</summary>
+    public sealed record GuideRow(string NumberText, int? Preset, string Name,
+                                  string NowText, string NextText);
+
+    private readonly List<GuideRow> _allGuideRows = new();
 
     public MainWindow()
     {
@@ -73,7 +76,7 @@ public partial class MainWindow : Window
             TargetHostText.Text = config.Host;
             _client = CreateClient(config);
             SetStatus($"Forbundet til TV på {config.Host} (lokal konfiguration).");
-            _ = RefreshStateAsync();
+            _ = StartupConnectAsync();
         }
         catch (Exception)
         {
@@ -84,13 +87,25 @@ public partial class MainWindow : Window
     }
 
     /// <summary>
-    /// Automatisk TV-søgning ved opstart (og via SØG TV-knappen): Sender
-    /// M-SEARCH på LAN og forbinder til det første Philips-TV, der svarer.
-    /// Verificeres bagefter via JointSpace-system-proben (uden credentials),
-    /// som i RefreshStateAsync. Findes intet TV, falder app'en pænt tilbage
-    /// til manuel indtastning i TARGET eller PAR TV. Kræver fysisk TV for at
-    /// kunne verificeres ende-til-ende — multicast-svaret fra et rigtigt TV
-    /// er ikke testet her, kun parsing/match og loopback-svarer.
+    /// Opstart med gemt konfiguration: prøv den gemte adresse først; svarer
+    /// TV'et ikke (fx ny IP fra routeren), søges der automatisk på netværket.
+    /// </summary>
+    private async Task StartupConnectAsync()
+    {
+        await RefreshStateAsync();
+        if (!_tvOn)
+        {
+            SetStatus("Det gemte TV svarer ikke — søger efter TV på netværket …");
+            await DiscoverAndConnectAsync();
+        }
+    }
+
+    /// <summary>
+    /// Automatisk TV-søgning (opstart uden konfiguration, gemt TV svarer
+    /// ikke, eller SØG TV-knappen): SSDP med flere søgemål, verifikation via
+    /// JointSpace /system og subnet-scan som fallback, hvis multicast er
+    /// blokeret. Fundet TV gemmes i lokal konfiguration. Findes intet TV,
+    /// vises konkrete tjek og manuel indtastning i TARGET/PAR TV.
     /// </summary>
     private async Task DiscoverAndConnectAsync()
     {
@@ -98,23 +113,33 @@ public partial class MainWindow : Window
         _discovering = true;
         try
         {
-            SetStatus("Søger efter TV på netværket…");
             SetOnline(false);
-            var found = await TvDiscovery.DiscoverAsync(TimeSpan.FromSeconds(3));
+            var progress = new Progress<string>(SetStatus);
+            var found = await TvDiscovery.DiscoverAsync(TimeSpan.FromSeconds(30), progress);
             if (found.Count == 0)
             {
-                SetStatus("Intet TV fundet på netværket — indtast adressen i TARGET eller brug PAR TV.");
+                SetStatus("Intet Philips-TV fundet på netværket. Tjek: TV'et er tændt og på " +
+                          "samme netværk som computeren, netværksstandby er slået til på TV'et " +
+                          "(Indstillinger → Netværk), og tillad appen i Windows Firewall. " +
+                          "Du kan også indtaste TV'ets IP-adresse i TARGET og trykke CONNECT.");
                 return;
             }
             var tv = found[0];
+            var sameHost = _config is not null &&
+                string.Equals(_config.Host, tv.Host, StringComparison.OrdinalIgnoreCase);
             var config = new TvConfig(tv.Host, _config?.MacAddress, _config?.Username, _config?.AuthKey,
-                _config?.PinnedFingerprint);
-            config.Save();
+                sameHost ? _config?.PinnedFingerprint : null);
+            try { config.Save(); }
+            catch (Exception) { /* gemning er bedst-muligt; forbindelsen virker alligevel */ }
             _config = config;
             TargetHostText.Text = tv.Host;
             _client?.Dispose();
             _client = CreateClient(config);
-            SetStatus($"TV fundet: Philips TV på {tv.Host} — brug PAR TV for at parre.");
+            var label = tv.Name is not null
+                ? $"{tv.Name}{(tv.Model is not null ? $" ({tv.Model})" : "")}"
+                : "Philips TV";
+            SetStatus($"TV fundet: {label} på {tv.Host}" +
+                      (config.HasCredentials ? " — forbinder." : " — brug PAR TV for at parre."));
             await RefreshStateAsync();
         }
         catch (Exception ex)
@@ -578,28 +603,49 @@ public partial class MainWindow : Window
     private void RenderGuide(EpgGuide guide, bool fromCache)
     {
         var now = DateTimeOffset.UtcNow;
-        _guideRows.Clear();
+        _allGuideRows.Clear();
         foreach (var channel in EpgChannels.All)
         {
-            if (!channel.HasGuideData)
+            var numberText = channel.Number > 0 ? channel.Number.ToString() : "—";
+            var nowNext = guide.NowNext(channel.Number, now);
+            if (nowNext.Current is null && nowNext.Next is null)
             {
-                _guideRows.Add(new GuideRow(channel.Preset, channel.Name,
+                _allGuideRows.Add(new GuideRow(numberText, channel.Preset, channel.Name,
                     "Ingen guide-data i feedet", ""));
                 continue;
             }
-            var nowNext = guide.NowNext(channel.Preset, now);
-            _guideRows.Add(new GuideRow(channel.Preset, channel.Name,
+            _allGuideRows.Add(new GuideRow(numberText, channel.Preset, channel.Name,
                 FormatProgramme(nowNext.Current), FormatProgramme(nowNext.Next)));
         }
+        ApplyGuideFilter();
 
         var fetched = guide.FetchedAt.ToLocalTime();
         var covers = guide.CoversUntil?.ToLocalTime();
         GuideSrcText.Text =
             $"{(fromCache ? "Cache" : "Live")} hentet {fetched:dd. MMM 'kl.' HH:mm} fra EPGShare01 (DK) · " +
-            $"{guide.ChannelCount} kanaler med data" +
+            $"YouSee fuldpakke: {guide.ChannelCount} af 61 kanaler med data" +
             (covers is not null ? $" · dækker til {covers:dd. MMM 'kl.' HH:mm}" : "") +
-            " · DK4 og Ekstrakanalen har ingen guide-data i feedet";
+            " · TV 2 Regionerne, nabo-kanalen og Ekstrakanalen har ingen programmer i feedet";
     }
+
+    private void ApplyGuideFilter()
+    {
+        var query = GuideSearchText.Text.Trim();
+        _guideRows.Clear();
+        foreach (var row in _allGuideRows)
+        {
+            if (query.Length > 0 &&
+                !row.Name.Contains(query, StringComparison.OrdinalIgnoreCase) &&
+                !row.NowText.Contains(query, StringComparison.OrdinalIgnoreCase) &&
+                !row.NextText.Contains(query, StringComparison.OrdinalIgnoreCase) &&
+                !row.NumberText.Equals(query, StringComparison.OrdinalIgnoreCase))
+                continue;
+            _guideRows.Add(row);
+        }
+    }
+
+    private void GuideSearchText_TextChanged(object sender, TextChangedEventArgs e) =>
+        ApplyGuideFilter();
 
     private static string FormatProgramme(EpgProgramme? programme)
     {
@@ -614,6 +660,12 @@ public partial class MainWindow : Window
     {
         if (GuideList.SelectedItem is not GuideRow row)
             return;
+        if (row.Preset is null)
+        {
+            SetStatus($"{row.Name} er ikke en af TV'ets preset-kanaler — guiden viser den, " +
+                      "men der kan ikke stilles ind på den herfra.");
+            return;
+        }
         var channel = _allChannels.FirstOrDefault(c => c.Preset == row.Preset);
         if (channel is not null)
             await TuneChannelAsync(channel);

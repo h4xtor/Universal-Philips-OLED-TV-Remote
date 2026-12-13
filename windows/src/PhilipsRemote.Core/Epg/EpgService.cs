@@ -76,14 +76,16 @@ public sealed class EpgService
             await using var stream = File.OpenRead(_cachePath);
             var dto = await JsonSerializer.DeserializeAsync<CacheDto>(stream,
                 cancellationToken: cancellationToken).ConfigureAwait(false);
-            if (dto is null)
+            // Version 2: nøgler er YouSee-kanalnumre. Ældre caches (nøglet på
+            // TV-preset) kasseres, så programmer ikke havner på forkert kanal.
+            if (dto is null || dto.Version != 2)
                 return null;
-            var byPreset = dto.Channels.ToDictionary(
+            var byChannel = dto.Channels.ToDictionary(
                 kv => int.Parse(kv.Key),
                 kv => (IReadOnlyList<EpgProgramme>)kv.Value
                     .Select(p => new EpgProgramme(p.Start, p.End, p.Title, p.Description, p.Category, p.SubTitle))
                     .OrderBy(p => p.Start).ToList());
-            return new EpgGuide(dto.FetchedAt, byPreset);
+            return new EpgGuide(dto.FetchedAt, byChannel);
         }
         catch (Exception) when (!cancellationToken.IsCancellationRequested)
         {
@@ -95,8 +97,9 @@ public sealed class EpgService
     {
         var dto = new CacheDto
         {
+            Version = 2,
             FetchedAt = guide.FetchedAt,
-            Channels = guide.ByPreset.ToDictionary(
+            Channels = guide.ByChannelNumber.ToDictionary(
                 kv => kv.Key.ToString(),
                 kv => kv.Value.Select(p => new ProgrammeDto
                 {
@@ -114,6 +117,7 @@ public sealed class EpgService
 
     private sealed class CacheDto
     {
+        public int Version { get; set; }
         public DateTimeOffset FetchedAt { get; set; }
         public Dictionary<string, List<ProgrammeDto>> Channels { get; set; } = new();
     }

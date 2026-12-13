@@ -5,8 +5,8 @@ namespace PhilipsRemote.Core.Epg;
 
 /// <summary>
 /// Parser til XMLTV-formatet fra EPGShare01-feedet. Læser strømmende med
-/// XmlReader (feedet er stort: 200+ kanaler) og beholder kun de 15 kanaler
-/// fra <see cref="EpgChannels"/>. Ren funktion uden netværk — testes mod
+/// XmlReader (feedet er stort: 200+ kanaler) og beholder kun fuldpakkens
+/// kanaler fra <see cref="EpgChannels"/>. Ren funktion uden netværk — testes mod
 /// et lille fixture-XMLTV i testsuiten.
 /// </summary>
 public static class XmlTvParser
@@ -18,7 +18,7 @@ public static class XmlTvParser
     /// </summary>
     public static EpgGuide Parse(Stream xml, DateTimeOffset fetchedAt, DateTimeOffset? keepFrom = null)
     {
-        var byPreset = new Dictionary<int, List<EpgProgramme>>();
+        var byChannel = new Dictionary<int, List<EpgProgramme>>();
         var settings = new XmlReaderSettings
         {
             DtdProcessing = DtdProcessing.Ignore,
@@ -33,7 +33,7 @@ public static class XmlTvParser
                 continue;
 
             var channelId = reader.GetAttribute("channel");
-            if (channelId is null || !EpgChannels.PresetByFeedId.TryGetValue(channelId, out var preset))
+            if (channelId is null || !EpgChannels.NumberByFeedId.TryGetValue(channelId, out var number))
             {
                 ConsumeSubtree(reader);
                 continue;
@@ -66,12 +66,12 @@ public static class XmlTvParser
                 CollapseWhitespace(description),
                 category.Length > 0 ? category : "Ukendt",
                 subTitle);
-            if (!byPreset.TryGetValue(preset, out var list))
-                byPreset[preset] = list = new List<EpgProgramme>();
+            if (!byChannel.TryGetValue(number, out var list))
+                byChannel[number] = list = new List<EpgProgramme>();
             list.Add(programme);
         }
 
-        var sorted = byPreset.ToDictionary(
+        var sorted = byChannel.ToDictionary(
             kv => kv.Key,
             kv => (IReadOnlyList<EpgProgramme>)kv.Value.OrderBy(p => p.Start).ToList());
         return new EpgGuide(fetchedAt, sorted);

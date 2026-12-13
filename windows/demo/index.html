@@ -405,7 +405,7 @@
       <div id="guideList" style="margin-top:6px;display:none"></div>
       <div style="margin-top:14px"><div class="ptitle" id="remindTitle">MINE PÅMINDELSER (0)</div>
         <div id="remindList"></div></div>
-      <p class="note" style="margin-top:10px">Guiden hentes fra det gratis danske EPG-feed EPGShare01 (116 kanaler, opdateres dagligt). Den rigtige app henter guiden direkte på computeren — ingen browser-begrænsning — og er altid opdateret. DK4 og Ekstrakanalen har ingen guide-data i feedet.</p>
+      <p class="note" style="margin-top:10px">Guiden viser alle 61 kanaler i YouSees fuldpakke fra det gratis danske EPG-feed EPGShare01 (opdateres dagligt). Den rigtige app henter guiden direkte på computeren — ingen browser-begrænsning — og er altid opdateret. TV 2 Regionerne, nabo-kanalen og Ekstrakanalen har ingen programmer i feedet.</p>
     </div>
   </section>
 
@@ -601,7 +601,7 @@ function render() {
     : "TV på standby — tryk VÆK (WOL) for at vække det.";
   let headerNow = `Nu: CH ${ch.preset} // ${ch.name}`;
   if (state.source === "Live TV" && state.on && typeof epgNowNext === "function") {
-    const nn = epgNowNext(state.chIdx);
+    const nn = epgNowNext(EPG_MAP[state.chIdx]);
     if (nn && nn.cur) headerNow += ` — ${nn.cur.t} · ${fmtRange(nn.cur)}`;
   }
   $("headerChannel").textContent = state.source === "Live TV" ? headerNow : `Nu: ${state.source}`;
@@ -874,7 +874,74 @@ document.addEventListener("keydown", e => {
 
 /* ---------- TV-GUIDE (EPG) v2 ---------- */
 const EPG_URL = "https://epgshare01.online/epgshare01/epg_ripper_DK1.xml.gz";
-const EPG_MAP = {0:"DR1.dk",1:"TV.2.dk",2:"TV3.dk",3:"TV3+.dk",4:"Kanal.5.dk",5:"6'eren.dk",6:"Kanal.4.dk",7:"TV3.Puls.dk",8:"TV.2.Charlie.dk",9:"TV.2.Echo.dk",10:"TV.2.News.dk",11:"TV.2.Sport.dk",12:"TV.2.Fri.dk",13:"TV3.SPORT.dk",14:"TV3.MAX.dk"};
+const EPG_MAP = {0:"DR1.dk",1:"TV.2.dk",2:"TV3.dk",3:"TV3+.dk",4:"Kanal.5.dk",5:"6'eren.dk",6:"Kanal.4.dk",7:"TV3.Puls.dk",8:"TV.2.Charlie.dk",9:"TV.2.Echo.dk",10:"TV.2.News.dk",11:"TV.2.Sport.dk",12:"TV.2.Fri.dk",13:"TV3.SPORT.dk",14:"TV3.MAX.dk",15:"dk4.dk"};
+/* Alle 61 kanaler i YouSees fuldpakke (kanalliste opdateret nov. 2026).
+   preset = TV'ets eget preset-nummer for de 17 faste kanaler, ellers null.
+   Samme liste som appen (EpgChannels.cs). */
+const GUIDE_CHANNELS = [
+  { num: 1, name: "DR1", feed: "DR1.dk", preset: 1 },
+  { num: 2, name: "TV 2", feed: "TV.2.dk", preset: 2 },
+  { num: 3, name: "TV 3", feed: "TV3.dk", preset: 3 },
+  { num: 4, name: "See", feed: "See.dk", preset: null },
+  { num: 5, name: "DR2", feed: "DR2.dk", preset: null },
+  { num: 6, name: "TV 2 Echo", feed: "TV.2.Echo.dk", preset: 10 },
+  { num: 7, name: "TV 2 Charlie", feed: "TV.2.Charlie.dk", preset: 9 },
+  { num: 8, name: "TV 2 News", feed: "TV.2.News.dk", preset: 11 },
+  { num: 9, name: "TV3+", feed: "TV3+.dk", preset: 4 },
+  { num: 10, name: "TV3 Puls", feed: "TV3.Puls.dk", preset: 8 },
+  { num: 11, name: "Kanal 5", feed: "Kanal.5.dk", preset: 5 },
+  { num: 12, name: "TV 2 Fri", feed: "TV.2.Fri.dk", preset: 13 },
+  { num: 13, name: "Infokanalen", feed: "Infokanalen.dk", preset: null },
+  { num: 14, name: "TV3 SPORT", feed: "TV3.SPORT.dk", preset: 14 },
+  { num: 15, name: "TV3 MAX", feed: "TV3.MAX.dk", preset: 15 },
+  { num: 16, name: "TV 2 Sport", feed: "TV.2.Sport.dk", preset: 12 },
+  { num: 17, name: "Viaplay Sport News", feed: "Viaplay.Sport.News.dk", preset: null },
+  { num: 18, name: "V sport golf", feed: "V.sport.golf.dk", preset: null },
+  { num: 20, name: "BBC Nordic", feed: "BBC.Nordic.dk", preset: null },
+  { num: 21, name: "Kanal 4", feed: "Kanal.4.dk", preset: 7 },
+  { num: 22, name: "V sport ultra hd", feed: "V.sport.ultra.HD.dk", preset: null },
+  { num: 23, name: "dk4", feed: "dk4.dk", preset: 16 },
+  { num: 24, name: "MTV Danmark", feed: "MTV.dk", preset: null },
+  { num: 25, name: "TV 2 Regionerne", feed: "TV.2.Region.dk", preset: null },
+  { num: 26, name: "National Geographic", feed: "National.Geographic.dk", preset: null },
+  { num: 27, name: "DR Ramasjang", feed: "DR.Ramasjang.dk", preset: null },
+  { num: 28, name: "Disney Channel", feed: "Disney.Channel.dk", preset: null },
+  { num: 29, name: "Nicktoons", feed: "Nicktoons.dk", preset: null },
+  { num: 30, name: "Cartoon Network", feed: "Cartoon.Network.dk", preset: null },
+  { num: 31, name: "Nickelodeon", feed: "Nickelodeon.dk", preset: null },
+  { num: 32, name: "Eurosport 1", feed: "Eurosport.1.dk", preset: null },
+  { num: 34, name: "Cartoonito", feed: "Cartoonito.dk", preset: null },
+  { num: 35, name: "Nick Jr.", feed: "Nick.Jr..dk", preset: null },
+  { num: 37, name: "6'eren", feed: "6'eren.dk", preset: 6 },
+  { num: 38, name: "SkyShowtime 2", feed: "SkyShowtime.2.dk", preset: null },
+  { num: 39, name: "SkyShowtime 1", feed: "SkyShowtime.1.dk", preset: null },
+  { num: 41, name: "Viaplay Sport 1", feed: "Viaplay.Sport.1.dk", preset: null },
+  { num: 42, name: "Viaplay Sport 2", feed: "Viaplay.Sport.2.dk", preset: null },
+  { num: 43, name: "Viaplay Sport 3", feed: "Viaplay.Sport.3.dk", preset: null },
+  { num: 44, name: "V series", feed: "V.series.dk", preset: null },
+  { num: 45, name: "V film premiere", feed: "V.film.premiere.dk", preset: null },
+  { num: 46, name: "V film family", feed: "V.film.family.dk", preset: null },
+  { num: 47, name: "V film action", feed: "V.film.action.dk", preset: null },
+  { num: 48, name: "V film hits", feed: "V.film.hits.dk", preset: null },
+  { num: 50, name: "Nat Geo Wild", feed: "National.Geographic.Wild.dk", preset: null },
+  { num: 51, name: "TV 2 Sport X", feed: "TV.2.Sport.X.dk", preset: null },
+  { num: 52, name: "BBC News", feed: "BBC.News.dk", preset: null },
+  { num: 53, name: "CNN", feed: "CNN.dk", preset: null },
+  { num: 81, name: "TV 2 Regionerne, nabo", feed: "TV.2.Nabo.dk", preset: null },
+  { num: 87, name: "SVT1", feed: "SVT1.dk", preset: null },
+  { num: 88, name: "SVT2", feed: "SVT2.dk", preset: null },
+  { num: 89, name: "TV4", feed: "TV4.dk", preset: null },
+  { num: 90, name: "NRK1", feed: "NRK1.dk", preset: null },
+  { num: 91, name: "ARD", feed: "ARD.dk", preset: null },
+  { num: 92, name: "ZDF", feed: "ZDF.dk", preset: null },
+  { num: 93, name: "NDR", feed: "NDR.dk", preset: null },
+  { num: 94, name: "RTL", feed: "RTL.dk", preset: null },
+  { num: 95, name: "Folketinget", feed: "FOLKETINGET.dk", preset: null },
+  { num: 100, name: "Eventkanalen", feed: "Eventkanalen.dk", preset: null },
+  { num: 890, name: "DR1 Synstolkning", feed: "DR1.Synstolkning.dk", preset: null },
+  { num: 891, name: "DR2 Synstolkning", feed: "DR2.Synstolkning.dk", preset: null },
+  { num: 0, name: "Ekstrakanalen", feed: null, preset: 17 }
+];
 let epgData = null;
 const fmtClock = ms => new Date(ms).toLocaleTimeString("da-DK", {hour:"2-digit", minute:"2-digit"});
 const fmtRange = p => fmtClock(p.s) + "–" + fmtClock(p.e);
@@ -886,11 +953,21 @@ let reminders = [];
 
 function epgLoadSnapshot() {
   epgData = {};
-  for (const [idx, list] of Object.entries(EPG_SNAPSHOT)) epgData[EPG_MAP[idx]] = list;
-  $("guideSrc").textContent = "Snapshot hentet " + EPG_SNAPSHOT_LABEL + " · dækker til 15. dec kl. 23 · den rigtige app henter guiden live";
+  let covers = 0;
+  for (const [feed, rows] of Object.entries(EPG_SNAPSHOT.data)) {
+    epgData[feed] = rows.map(r => {
+      const s = EPG_SNAPSHOT.base + r[0] * 60000, e = EPG_SNAPSHOT.base + r[1] * 60000;
+      if (e > covers) covers = e;
+      return { s, e, t: r[2], d: "", c: r[3], st: "" };
+    });
+  }
+  $("guideSrc").textContent = "Snapshot hentet " + EPG_SNAPSHOT_LABEL +
+    " · YouSee fuldpakke, " + Object.keys(epgData).length + " af 61 kanaler med data" +
+    " · dækker til " + new Date(covers).toLocaleDateString("da-DK", {day:"numeric", month:"short"}) +
+    " kl. " + fmtClock(covers) + " · den rigtige app henter guiden live";
 }
-function epgNowNext(idx) {
-  const list = epgData ? epgData[EPG_MAP[idx]] : null;
+function epgNowNext(feed) {
+  const list = epgData && feed ? epgData[feed] : null;
   if (!list) return null;
   const now = Date.now();
   let cur = null, nxt = null;
@@ -902,8 +979,8 @@ function epgNowNext(idx) {
   if (!cur && !nxt) return null;
   return {cur, nxt};
 }
-function epgAt(idx, ms) {
-  const list = epgData ? epgData[EPG_MAP[idx]] : null;
+function epgAt(feed, ms) {
+  const list = epgData && feed ? epgData[feed] : null;
   if (!list) return null;
   for (const p of list) if (p.s <= ms && ms < p.e) return p;
   return null;
@@ -915,8 +992,8 @@ function eveningWindow(dayOffset) {
   const start = d.getTime();
   return { start, end: start + 4 * 3600 * 1000 };
 }
-function epgPrime(idx, dayOffset) {
-  const list = epgData ? epgData[EPG_MAP[idx]] : null;
+function epgPrime(feed, dayOffset) {
+  const list = epgData && feed ? epgData[feed] : null;
   if (!list) return null;
   const { start, end } = eveningWindow(dayOffset);
   let main = null, next = null;
@@ -925,7 +1002,7 @@ function epgPrime(idx, dayOffset) {
     else if (main && p.s >= main.e && !next) next = p;
     if (main && next) break;
   }
-  if (!main) main = epgAt(idx, start + 3600 * 1000);
+  if (!main) main = epgAt(feed, start + 3600 * 1000);
   if (main && !next) {
     for (const p of list) if (p.s >= main.e) { next = p; break; }
   }
@@ -940,7 +1017,7 @@ async function epgFetchLive() {
     const ds = new DecompressionStream("gzip");
     const text = await new Response(new Blob([buf]).stream().pipeThrough(ds)).text();
     const doc = new DOMParser().parseFromString(text, "text/xml");
-    const wanted = new Set(Object.values(EPG_MAP));
+    const wanted = new Set(GUIDE_CHANNELS.map(c => c.feed).filter(Boolean));
     const parseTs = s => { const m = s.match(/(\d{4})(\d{2})(\d{2})(\d{2})(\d{2})(\d{2})/); return Date.UTC(+m[1], +m[2]-1, +m[3], +m[4], +m[5], +m[6]); };
     const parsed = {};
     doc.querySelectorAll("programme").forEach(pr => {
@@ -967,7 +1044,7 @@ function renderChannelInfo() {
   const card = $("chInfo");
   if (!card) return;
   const ch = currentChannel();
-  const nn = epgNowNext(state.chIdx);
+  const nn = epgNowNext(EPG_MAP[state.chIdx]);
   const now = Date.now();
   let html = `<div class="ci-ch"><div class="ci-preset">CH ${ch.preset}</div><div class="ci-name">${escHtml(ch.name)}</div>
     <button class="star ${ch.fav ? "on" : ""}" id="ciFav" title="Favorit">★</button></div>`;
@@ -989,7 +1066,7 @@ function renderChannelInfo() {
     <button class="white" id="ciGuide">TV-GUIDE</button></div>`;
   card.innerHTML = html;
   $("ciFav").addEventListener("click", () => { toggleFav(state.chIdx); });
-  $("ciMore").addEventListener("click", () => { if (nn && nn.cur) openMore(state.chIdx, nn.cur); else log("MERE // ingen programdata."); });
+  $("ciMore").addEventListener("click", () => { if (nn && nn.cur) openMore({ num: ch.preset, name: ch.name, preset: ch.preset }, nn.cur); else log("MERE // ingen programdata."); });
   $("ciRemind").addEventListener("click", () => { if (nn && nn.nxt) addReminder(state.chIdx, nn.nxt); else log("PÅMINDELSE // ingen næste udsendelse."); });
   $("ciGuide").addEventListener("click", () => { document.querySelector('#tabs button[data-tab="guide"]').click(); });
 }
@@ -1006,7 +1083,7 @@ function buildChDrop() {
   if (!menu) return;
   menu.innerHTML = "";
   state.channels.forEach((ch, i) => {
-    const nn = epgNowNext(i);
+    const nn = epgNowNext(EPG_MAP[i]);
     const item = document.createElement("div");
     item.className = "dd-item" + (i === state.chIdx ? " current" : "");
     item.innerHTML = `<span class="dd-preset">CH ${ch.preset}</span>
@@ -1055,11 +1132,14 @@ function buildGenreMenu() {
 }
 
 /* ----- TV-Guide: render ----- */
-function guidePair(i) {
-  if (guideFilter.time === "aften") return epgPrime(i, 0);
-  if (guideFilter.time === "morgen") return epgPrime(i, 1);
-  const nn = epgNowNext(i);
+function guidePair(feed) {
+  if (guideFilter.time === "aften") return epgPrime(feed, 0);
+  if (guideFilter.time === "morgen") return epgPrime(feed, 1);
+  const nn = epgNowNext(feed);
   return nn ? { main: nn.cur, next: nn.nxt } : null;
+}
+function presetIdxOf(ch) {
+  return ch.preset ? state.channels.findIndex(c => c.preset === ch.preset) : -1;
 }
 function renderGuide() {
   const list = $("guideList");
@@ -1070,17 +1150,25 @@ function renderGuide() {
   let shown = 0;
   const labelMain = guideFilter.time === "aften" ? "I AFTEN" : guideFilter.time === "morgen" ? "I MORGEN" : "NU";
   const labelNext = guideFilter.time === "nu" ? "NÆSTE" : "DEREFTER";
-  state.channels.forEach((ch, i) => {
-    if (guideFilter.favOnly && !ch.fav) return;
-    const pair = guidePair(i);
+  GUIDE_CHANNELS.forEach(ch => {
+    const presetIdx = presetIdxOf(ch);
+    if (guideFilter.favOnly && !(presetIdx >= 0 && state.channels[presetIdx].fav)) return;
+    const pair = guidePair(ch.feed);
+    const isCurrent = presetIdx >= 0 && presetIdx === state.chIdx;
+    const numText = ch.num > 0 ? "CH " + ch.num : "—";
+    const tune = () => {
+      if (presetIdx >= 0) tuneTo(presetIdx);
+      else log("GUIDE // " + ch.name + " er ikke en preset-kanal i demoen.");
+    };
     if (!pair) {
-      if (q || guideFilter.genre !== "Alle") return;
+      if (q && !ch.name.toLowerCase().includes(q)) return;
+      if (guideFilter.genre !== "Alle") return;
       const row = document.createElement("div");
-      row.className = "guide-row" + (i === state.chIdx ? " current" : "");
-      row.innerHTML = `<div class="g-preset">CH ${ch.preset}</div><div class="g-name">${escHtml(ch.name)}</div>
+      row.className = "guide-row" + (isCurrent ? " current" : "");
+      row.innerHTML = `<div class="g-preset">${numText}</div><div class="g-name">${escHtml(ch.name)}</div>
         <div class="g-now"><span class="g-label">${labelMain}</span><br>Ingen guide-data for denne kanal</div>
         <div class="g-next"><span class="g-label">${labelNext}</span><br>—</div><div><button class="moreBtn" disabled>MERE</button></div>`;
-      row.addEventListener("click", () => tuneTo(i));
+      row.addEventListener("click", tune);
       list.appendChild(row);
       shown++;
       return;
@@ -1091,11 +1179,11 @@ function renderGuide() {
       if (g1 !== guideFilter.genre && g2 !== guideFilter.genre) return;
     }
     if (q) {
-      const hay = ((main ? main.t + " " + (main.d || "") + " " + (main.st || "") : "") + " " + (next ? next.t + " " + (next.d || "") : "")).toLowerCase();
-      if (!hay.includes(q)) return;
+      const hay = (ch.name + " " + (main ? main.t + " " + (main.d || "") + " " + (main.st || "") : "") + " " + (next ? next.t + " " + (next.d || "") : "")).toLowerCase();
+      if (!hay.includes(q) && String(ch.num) !== q) return;
     }
     const row = document.createElement("div");
-    row.className = "guide-row" + (i === state.chIdx ? " current" : "");
+    row.className = "guide-row" + (isCurrent ? " current" : "");
     const pct = main && guideFilter.time === "nu" ? Math.max(0, Math.min(100, Math.round(((now - main.s) / (main.e - main.s)) * 100))) : null;
     const mainHtml = main
       ? `<div class="g-now"><span class="g-label">${labelMain} · ${fmtRange(main)}</span> <span class="chip-cat" style="background:${genreColor(main.c)}">${escHtml(main.c || "Ukendt")}</span><br>${escHtml(main.t)}${main.st ? ` <span class="ci-sub">${escHtml(main.st)}</span>` : ""}${pct !== null ? `<div class="prog"><i style="width:${pct}%"></i></div>` : ""}</div>`
@@ -1103,13 +1191,13 @@ function renderGuide() {
     const nextHtml = next
       ? `<div class="g-next"><span class="g-label">${labelNext} · ${fmtRange(next)}</span><br>${escHtml(next.t)}</div>`
       : `<div class="g-next"><span class="g-label">${labelNext}</span><br>—</div>`;
-    row.innerHTML = `<div class="g-preset">CH ${ch.preset}</div><div class="g-name">${escHtml(ch.name)}</div>${mainHtml}${nextHtml}<div><button class="moreBtn">MERE</button></div>`;
-    row.addEventListener("click", () => tuneTo(i));
-    row.querySelector(".moreBtn").addEventListener("click", ev => { ev.stopPropagation(); openMore(i, main || next); });
+    row.innerHTML = `<div class="g-preset">${numText}</div><div class="g-name">${escHtml(ch.name)}</div>${mainHtml}${nextHtml}<div><button class="moreBtn">MERE</button></div>`;
+    row.addEventListener("click", tune);
+    row.querySelector(".moreBtn").addEventListener("click", ev => { ev.stopPropagation(); openMore(ch, main || next); });
     list.appendChild(row);
     shown++;
   });
-  $("guideCount").textContent = `Viser ${shown} af ${state.channels.length} kanaler`;
+  $("guideCount").textContent = `Viser ${shown} af ${GUIDE_CHANNELS.length} kanaler (YouSee fuldpakke + Ekstrakanalen)`;
   renderGrid();
   if (shown === 0) list.innerHTML = `<p class="note" style="padding:12px 4px">Ingen kanaler matcher dine filtre. Prøv at nulstille søgning, genre eller favoritter.</p>`;
 }
@@ -1123,7 +1211,7 @@ function renderPrimeStrip() {
   const label = "I AFTEN · " + new Date(start).toLocaleDateString("da-DK", { weekday: "long", day: "numeric", month: "long" });
   $("ptTitle").textContent = label.toUpperCase() + " · 19–23";
   state.channels.forEach((ch, i) => {
-    const pair = epgPrime(i, 0);
+    const pair = epgPrime(EPG_MAP[i], 0);
     if (!pair || !pair.main) return;
     const p = pair.main;
     const card = document.createElement("div");
@@ -1131,30 +1219,38 @@ function renderPrimeStrip() {
     card.innerHTML = `<div class="pt-ch">CH ${ch.preset} · ${escHtml(ch.name)}</div>
       <div class="pt-title">${escHtml(p.t)}</div>
       <div class="pt-meta">${fmtRange(p)} · <span class="chip-cat" style="background:${genreColor(p.c)}">${escHtml(p.c || "Ukendt")}</span></div>`;
-    card.addEventListener("click", () => openMore(i, p));
+    card.addEventListener("click", () => openMore({ num: ch.preset, name: ch.name, preset: ch.preset }, p));
     strip.appendChild(card);
   });
   if (!strip.children.length) strip.innerHTML = `<p class="note">Ingen aftenprogrammer i snapshot — prøv OPDATÉR GUIDE.</p>`;
 }
 
 /* ----- MERE-dialog ----- */
-let moreIdx = 0, moreProg = null;
-function openMore(idx, prog) {
-  const ch = state.channels[idx];
+let moreCh = null, moreProg = null;
+function openMore(ch, prog) {
   if (!prog) { log("MERE // ingen programdata for " + ch.name + "."); return; }
-  moreIdx = idx; moreProg = prog;
+  moreCh = ch; moreProg = prog;
   const now = Date.now();
   const running = prog.s <= now && now < prog.e;
   $("moreTitle").textContent = prog.t;
-  $("moreMeta").textContent = ch.name + " · CH " + ch.preset + " · " + fmtRange(prog) + (running ? " · kører nu" : " · starter " + fmtClock(prog.s));
+  $("moreMeta").textContent = ch.name + " · CH " + ch.num + " · " + fmtRange(prog) + (running ? " · kører nu" : " · starter " + fmtClock(prog.s));
   $("moreCat").innerHTML = `<span class="chip-cat" style="background:${genreColor(prog.c)}">${escHtml(prog.c || "Ukendt")}</span>${prog.st ? ` <span class="ci-sub">${escHtml(prog.st)}</span>` : ""}`;
-  $("moreDesc").textContent = prog.d || "Ingen beskrivelse tilgængelig for denne udsendelse.";
+  $("moreDesc").textContent = prog.d || "Ingen beskrivelse i demoens snapshot — den rigtige app henter guiden live med beskrivelser.";
   $("moreWatch").textContent = "SE " + ch.name.toUpperCase();
+  $("moreWatch").style.display = ch.preset ? "inline-block" : "none";
+  $("moreRemind").style.display = ch.preset ? "inline-block" : "none";
   $("moreDialog").classList.add("show");
 }
 $("moreClose").addEventListener("click", () => $("moreDialog").classList.remove("show"));
-$("moreWatch").addEventListener("click", () => { $("moreDialog").classList.remove("show"); tuneTo(moreIdx); });
-$("moreRemind").addEventListener("click", () => { if (moreProg) addReminder(moreIdx, moreProg); });
+$("moreWatch").addEventListener("click", () => {
+  $("moreDialog").classList.remove("show");
+  const idx = moreCh ? presetIdxOf(moreCh) : -1;
+  if (idx >= 0) tuneTo(idx);
+});
+$("moreRemind").addEventListener("click", () => {
+  const idx = moreCh ? presetIdxOf(moreCh) : -1;
+  if (idx >= 0 && moreProg) addReminder(idx, moreProg);
+});
 
 /* ----- Påmindelser ----- */
 function addReminder(chIdx, prog) {
@@ -1283,9 +1379,10 @@ function renderGrid() {
   h += `</div></div>`;
   const now = Date.now();
   const q = guideFilter.q.trim().toLowerCase();
-  state.channels.forEach((ch, i) => {
-    if (guideFilter.favOnly && !ch.fav) return;
-    const list = epgData ? epgData[EPG_MAP[i]] : null;
+  GUIDE_CHANNELS.forEach((ch, gi) => {
+    const presetIdx = presetIdxOf(ch);
+    if (guideFilter.favOnly && !(presetIdx >= 0 && state.channels[presetIdx].fav)) return;
+    const list = epgData && ch.feed ? epgData[ch.feed] : null;
     let blocks = "";
     if (list) {
       for (const p of list) {
@@ -1296,10 +1393,10 @@ function renderGrid() {
         const isNow = p.s <= now && now < p.e;
         const match = (q ? (p.t + " " + (p.d || "") + " " + (p.st || "")).toLowerCase().includes(q) : true)
           && (guideFilter.genre === "Alle" || p.c === guideFilter.genre);
-        blocks += `<div class="grid-block${isNow ? " now" : ""}${match ? "" : " dim"}" style="left:${left}px;width:${Math.max(w - 2, 6)}px;border-left-color:${genreColor(p.c)}" title="${escHtml(p.t)} · ${fmtRange(p)}" data-ch="${i}" data-s="${p.s}"><span class="gb-t">${w >= 90 ? fmtClock(p.s) + " " : ""}${escHtml(p.t)}</span></div>`;
+        blocks += `<div class="grid-block${isNow ? " now" : ""}${match ? "" : " dim"}" style="left:${left}px;width:${Math.max(w - 2, 6)}px;border-left-color:${genreColor(p.c)}" title="${escHtml(p.t)} · ${fmtRange(p)}" data-ch="${gi}" data-s="${p.s}"><span class="gb-t">${w >= 90 ? fmtClock(p.s) + " " : ""}${escHtml(p.t)}</span></div>`;
       }
     }
-    h += `<div class="grid-row"><div class="grid-ch${i === state.chIdx ? " current" : ""}">CH ${ch.preset} · ${escHtml(ch.name)}</div><div class="grid-track">${blocks || `<span class="grid-empty">Ingen guide-data</span>`}</div></div>`;
+    h += `<div class="grid-row"><div class="grid-ch${presetIdx === state.chIdx ? " current" : ""}">${ch.num > 0 ? "CH " + ch.num : "—"} · ${escHtml(ch.name)}</div><div class="grid-track">${blocks || `<span class="grid-empty">Ingen guide-data</span>`}</div></div>`;
   });
   if (now > start && now < end) {
     const x = CH_COL + (now - start) / 60000 * PX_MIN;
@@ -1307,10 +1404,10 @@ function renderGrid() {
   }
   inner.innerHTML = h;
   inner.querySelectorAll(".grid-block").forEach(b => b.addEventListener("click", () => {
-    const i = +b.dataset.ch, s = +b.dataset.s;
-    const list = epgData[EPG_MAP[i]];
+    const ch = GUIDE_CHANNELS[+b.dataset.ch], s = +b.dataset.s;
+    const list = epgData[ch.feed];
     const p = list.find(p => p.s === s);
-    if (p) openMore(i, p);
+    if (p) openMore(ch, p);
   }));
   wrap.scrollLeft = prevScroll;
   $("gridLabel").textContent = gridLabel();

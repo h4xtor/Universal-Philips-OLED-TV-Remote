@@ -63,18 +63,18 @@ public class EpgTests
 
         Assert.Equal(2, guide.ChannelCount);
         Assert.Equal(4, guide.ProgrammeCount);
-        var dr1 = guide.ForPreset(1);
+        var dr1 = guide.ForChannel(1);
         Assert.Equal(3, dr1.Count);
         Assert.Equal("Tidlig udsendelse", dr1[0].Title);
         Assert.Equal("Aftennyheder", dr1[1].Title);
         Assert.Equal("Sen film", dr1[2].Title);
-        Assert.Single(guide.ForPreset(11));
+        Assert.Single(guide.ForChannel(8));
     }
 
     [Fact]
     public void Parse_FelterOgFoersteKategori()
     {
-        var programme = ParseFixture().ForPreset(1)[1];
+        var programme = ParseFixture().ForChannel(1)[1];
 
         Assert.Equal(new DateTimeOffset(2026, 12, 13, 21, 0, 0, TimeSpan.Zero), programme.Start);
         Assert.Equal(new DateTimeOffset(2026, 12, 13, 22, 0, 0, TimeSpan.Zero), programme.End);
@@ -90,10 +90,10 @@ public class EpgTests
 
         // "Aftennyheder" (21–22, kører stadig 21:30) og "Sen film" (22–23)
         // beholdes på DR 1; "Tidlig udsendelse" og TV 2 News er væk.
-        Assert.Equal(2, guide.ForPreset(1).Count);
-        Assert.Equal("Aftennyheder", guide.ForPreset(1)[0].Title);
-        Assert.Equal("Sen film", guide.ForPreset(1)[1].Title);
-        Assert.Empty(guide.ForPreset(11));
+        Assert.Equal(2, guide.ForChannel(1).Count);
+        Assert.Equal("Aftennyheder", guide.ForChannel(1)[0].Title);
+        Assert.Equal("Sen film", guide.ForChannel(1)[1].Title);
+        Assert.Empty(guide.ForChannel(8));
     }
 
     [Theory]
@@ -116,17 +116,31 @@ public class EpgTests
         Assert.Null(XmlTvParser.ParseTimestamp(value));
 
     [Fact]
-    public void Mapping_17Kanaler_15MedData_Dk4OgEkstrakanalenUden()
+    public void Mapping_Fuldpakken61Kanaler_PlusEkstrakanalen()
     {
-        Assert.Equal(17, EpgChannels.All.Count);
-        Assert.Equal(15, EpgChannels.All.Count(c => c.HasGuideData));
+        // 61 YouSee-fuldpakke-kanaler + Ekstrakanalen som ekstra række.
+        Assert.Equal(62, EpgChannels.All.Count);
+        Assert.Equal(61, EpgChannels.All.Count(c => c.Number > 0));
+        // Alle fuldpakke-kanaler har et feed-id; kun Ekstrakanalen mangler.
+        Assert.Equal(61, EpgChannels.All.Count(c => c.HasGuideData));
+        Assert.Equal(61, EpgChannels.NumberByFeedId.Count);
+        // Kanalnumre er unikke (undtagen Ekstrakanalens 0).
+        Assert.Equal(61, EpgChannels.All.Where(c => c.Number > 0)
+                                      .Select(c => c.Number).Distinct().Count());
+        // TV'ets 17 preset-kanaler er bevaret med deres numre.
+        Assert.Equal(17, EpgChannels.All.Count(c => c.Preset is not null));
         Assert.Equal("TV.2.News.dk", EpgChannels.ByPreset(11)?.FeedId);
+        Assert.Equal(8, EpgChannels.ByPreset(11)?.Number);
         Assert.Equal("DR1.dk", EpgChannels.ByPreset(1)?.FeedId);
-        Assert.Null(EpgChannels.ByPreset(16)?.FeedId);
-        Assert.Equal("DK4", EpgChannels.ByPreset(16)?.Name);
+        Assert.Equal("dk4.dk", EpgChannels.ByPreset(16)?.FeedId);
+        Assert.Equal(23, EpgChannels.ByPreset(16)?.Number);
         Assert.Null(EpgChannels.ByPreset(17)?.FeedId);
         Assert.Equal("Ekstrakanalen", EpgChannels.ByPreset(17)?.Name);
-        Assert.Equal(15, EpgChannels.PresetByFeedId.Count);
+        // Stikprøver på fuldpakke-kanaler uden preset.
+        Assert.Equal("See.dk", EpgChannels.ByNumber(4)?.FeedId);
+        Assert.Equal("Viaplay.Sport.1.dk", EpgChannels.ByNumber(41)?.FeedId);
+        Assert.Equal("TV.2.Region.dk", EpgChannels.ByNumber(25)?.FeedId);
+        Assert.Null(EpgChannels.ByNumber(4)?.Preset);
     }
 
     [Fact]
@@ -147,11 +161,11 @@ public class EpgTests
         var guide = ParseFixture();
         var now = new DateTimeOffset(2026, 12, 13, 21, 30, 0, TimeSpan.Zero);
 
-        // DK4 (preset 16) har ingen data i feedet — aldrig opfundne programmer.
-        var nowNext = guide.NowNext(16, now);
+        // Kanal uden programmer i fixturet — aldrig opfundne programmer.
+        var nowNext = guide.NowNext(25, now);
         Assert.Null(nowNext.Current);
         Assert.Null(nowNext.Next);
-        Assert.Null(guide.ProgrammeAt(17, now));
+        Assert.Null(guide.ProgrammeAt(0, now));
     }
 
     [Fact]
@@ -223,7 +237,7 @@ public class EpgTests
             var cached = await service.LoadCacheAsync();
             Assert.NotNull(cached);
             Assert.Equal(guide.ProgrammeCount, cached!.ProgrammeCount);
-            Assert.Equal("Aftennyheder", cached.ForPreset(1)[0].Title);
+            Assert.Equal("Aftennyheder", cached.ForChannel(1)[0].Title);
         }
         finally
         {
