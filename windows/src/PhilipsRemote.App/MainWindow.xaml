@@ -352,6 +352,45 @@
                 </Border>
             </TabItem>
 
+            <!-- ============ TV-GUIDE (EPG) ============ -->
+            <TabItem Header="TV-Guide">
+                <Border Style="{StaticResource PanelBorder}" Margin="0,8,0,0">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="*"/>
+                        </Grid.RowDefinitions>
+                        <StackPanel Grid.Row="0" Margin="0,0,0,10">
+                            <TextBlock Text="TV-GUIDE" Style="{StaticResource PanelTitle}"/>
+                            <TextBlock Text="Nu og næste udsendelse pr. kanal · dobbeltklik på en kanal for at stille ind på den"
+                                       Style="{StaticResource PanelSub}"/>
+                        </StackPanel>
+                        <Grid Grid.Row="1" Margin="0,0,0,10">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Grid.Column="0" x:Name="GuideSrcText" Text="Henter guide …"
+                                       Foreground="#B8AC9C" FontSize="12" VerticalAlignment="Center"
+                                       TextWrapping="Wrap"/>
+                            <Button Grid.Column="1" Content="OPDATÉR GUIDE" Style="{StaticResource ConsoleButton}"
+                                    Margin="12,0,0,0" Click="RefreshGuide_Click"/>
+                        </Grid>
+                        <ListView Grid.Row="2" x:Name="GuideList" MouseDoubleClick="GuideList_DoubleClick">
+                            <ListView.View>
+                                <GridView>
+                                    <GridViewColumn Header="PRESET" Width="70" DisplayMemberBinding="{Binding Preset}"/>
+                                    <GridViewColumn Header="KANAL" Width="220" DisplayMemberBinding="{Binding Name}"/>
+                                    <GridViewColumn Header="NU" Width="420" DisplayMemberBinding="{Binding NowText}"/>
+                                    <GridViewColumn Header="NÆSTE" Width="420" DisplayMemberBinding="{Binding NextText}"/>
+                                </GridView>
+                            </ListView.View>
+                        </ListView>
+                    </Grid>
+                </Border>
+            </TabItem>
+
             <!-- ============ APPS ============ -->
             <TabItem Header="Apps">
                 <Border Style="{StaticResource PanelBorder}" Margin="0,8,0,0">

@@ -572,7 +572,7 @@ const state = {
   ],
   chIdx: 10, selectedIdx: 10, source: "Live TV",
   apps: ["CastDeck","CloudStream","Disney+","DRTV","HBO Max","Medier","Netflix","Nuvio",
-         "Play Butik","SmartTube","StreamHub","Sådan ...","TV","TV 2 Play","TV Bro","TV-guide",
+         "Play Butik","SmartTube","StreamHub","TV","TV 2 Play","TV Bro","TV-guide",
          "Viaplay","VLC","Waoo TV","YouSee Play"],
   ambiOn: true, ambiStyle: "FOLLOW_VIDEO", ambiSetting: "NATURAL",
   adbOk: false, apk: null
@@ -887,7 +887,7 @@ let reminders = [];
 function epgLoadSnapshot() {
   epgData = {};
   for (const [idx, list] of Object.entries(EPG_SNAPSHOT)) epgData[EPG_MAP[idx]] = list;
-  $("guideSrc").textContent = "Snapshot hentet " + EPG_SNAPSHOT_LABEL + " · dækker til 9. dec kl. 23 · den rigtige app henter guiden live";
+  $("guideSrc").textContent = "Snapshot hentet " + EPG_SNAPSHOT_LABEL + " · dækker til 15. dec kl. 23 · den rigtige app henter guiden live";
 }
 function epgNowNext(idx) {
   const list = epgData ? epgData[EPG_MAP[idx]] : null;

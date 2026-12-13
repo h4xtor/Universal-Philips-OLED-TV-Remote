@@ -1,11 +1,13 @@
 using System.Collections.ObjectModel;
 using System.Diagnostics;
+using System.Net.Http;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
 using Microsoft.Win32;
 using PhilipsRemote.Core.Config;
+using PhilipsRemote.Core.Epg;
 using PhilipsRemote.Core.JointSpace;
 using PhilipsRemote.Core.Models;
 using PhilipsRemote.Core.Network;
@@ -14,7 +16,7 @@ namespace PhilipsRemote.App;
 
 /// <summary>
 /// Hovedvindue i Stuekonsol-stilen (TV'et som hovedperson med Ambilight-glød
-/// og kanalstribe øverst; fanerne Styring / Kanaler / Apps / Ambilight /
+/// og kanalstribe øverst; fanerne Styring / Kanaler / TV-Guide / Apps / Ambilight /
 /// Parring &amp; APK skifter kun fjernbetjeningens indhold). Kun UI og
 /// navigation er redesignet — al TV-logik går stadig gennem JointSpaceClient,
 /// Pairing, FavoritesStore og AdbService som før.
@@ -37,6 +39,11 @@ public partial class MainWindow : Window
     private bool _tvOn = true;
     private int? _currentCcid;
     private bool _discovering;
+    private readonly EpgService _epg;
+    private readonly ObservableCollection<GuideRow> _guideRows = new();
+
+    /// <summary>Én række i TV-guiden: kanal + nu/næste som tekst.</summary>
+    public sealed record GuideRow(int Preset, string Name, string NowText, string NextText);
 
     public MainWindow()
     {
@@ -47,6 +54,15 @@ public partial class MainWindow : Window
             "PhilipsRemote", "favorites.json");
         _favorites = new FavoritesStore(favoritesFile);
         ChannelList.ItemsSource = _channels;
+
+        // TV-guide: cache lokalt, så guiden virker ved opstart uden net;
+        // frisk data hentes live fra EPGShare01-feedet i baggrunden.
+        var epgCacheFile = System.IO.Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+            "PhilipsRemote", "epg-cache.json");
+        _epg = new EpgService(new HttpClient(), epgCacheFile);
+        GuideList.ItemsSource = _guideRows;
+        _ = LoadGuideAsync();
 
         try
         {
@@ -519,6 +535,90 @@ public partial class MainWindow : Window
             await TuneChannelAsync(channel);
         else
             SetStatus("Vælg en kanal under Kanaler først.");
+    }
+
+    // ---------- TV-guide (EPG) ----------
+
+    /// <summary>
+    /// Viser cachen med det samme (hvis den findes), så guiden virker ved
+    /// opstart uden net, og henter derefter frisk data, hvis cachen er
+    /// gammel eller mangler. Statuslinjen siger ærligt, hvad der vises.
+    /// </summary>
+    private async Task LoadGuideAsync()
+    {
+        var cached = await _epg.LoadCacheAsync();
+        if (cached is not null)
+            RenderGuide(cached, fromCache: true);
+
+        var guide = await _epg.GetGuideAsync();
+        if (guide is not null)
+            RenderGuide(guide, fromCache: cached is not null &&
+                        guide.FetchedAt == cached.FetchedAt);
+        else if (cached is null)
+            GuideSrcText.Text = "Kunne ikke hente guiden (ingen netforbindelse og ingen cache). " +
+                                "Tryk OPDATÉR GUIDE for at prøve igen.";
+    }
+
+    private async void RefreshGuide_Click(object sender, RoutedEventArgs e)
+    {
+        GuideSrcText.Text = "Henter guide live …";
+        var guide = await _epg.GetGuideAsync(forceRefresh: true);
+        if (guide is not null)
+        {
+            RenderGuide(guide, fromCache: false);
+            SetStatus("TV-guide opdateret.");
+        }
+        else
+        {
+            GuideSrcText.Text = "Kunne ikke hente guiden live, og der er ingen cache endnu.";
+            SetStatus("TV-guide kunne ikke hentes.");
+        }
+    }
+
+    private void RenderGuide(EpgGuide guide, bool fromCache)
+    {
+        var now = DateTimeOffset.UtcNow;
+        _guideRows.Clear();
+        foreach (var channel in EpgChannels.All)
+        {
+            if (!channel.HasGuideData)
+            {
+                _guideRows.Add(new GuideRow(channel.Preset, channel.Name,
+                    "Ingen guide-data i feedet", ""));
+                continue;
+            }
+            var nowNext = guide.NowNext(channel.Preset, now);
+            _guideRows.Add(new GuideRow(channel.Preset, channel.Name,
+                FormatProgramme(nowNext.Current), FormatProgramme(nowNext.Next)));
+        }
+
+        var fetched = guide.FetchedAt.ToLocalTime();
+        var covers = guide.CoversUntil?.ToLocalTime();
+        GuideSrcText.Text =
+            $"{(fromCache ? "Cache" : "Live")} hentet {fetched:dd. MMM 'kl.' HH:mm} fra EPGShare01 (DK) · " +
+            $"{guide.ChannelCount} kanaler med data" +
+            (covers is not null ? $" · dækker til {covers:dd. MMM 'kl.' HH:mm}" : "") +
+            " · DK4 og Ekstrakanalen har ingen guide-data i feedet";
+    }
+
+    private static string FormatProgramme(EpgProgramme? programme)
+    {
+        if (programme is null)
+            return "—";
+        var start = programme.Start.ToLocalTime();
+        var end = programme.End.ToLocalTime();
+        return $"{start:HH:mm}–{end:HH:mm} · {programme.Title}";
+    }
+
+    private async void GuideList_DoubleClick(object sender, MouseButtonEventArgs e)
+    {
+        if (GuideList.SelectedItem is not GuideRow row)
+            return;
+        var channel = _allChannels.FirstOrDefault(c => c.Preset == row.Preset);
+        if (channel is not null)
+            await TuneChannelAsync(channel);
+        else
+            SetStatus("Kanalen er ikke hentet fra TV'et endnu — forbind til TV'et først.");
     }
 
     // ---------- Apps ----------
