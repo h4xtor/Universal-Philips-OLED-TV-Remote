@@ -6,6 +6,7 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
 using Microsoft.Win32;
+using PhilipsRemote.Core.Adb;
 using PhilipsRemote.Core.Config;
 using PhilipsRemote.Core.Epg;
 using PhilipsRemote.Core.JointSpace;
@@ -27,8 +28,11 @@ public partial class MainWindow : Window
     private TvConfig? _config;
     private readonly FavoritesStore _favorites;
     private readonly AdbService _adb = new();
-    private readonly ObservableCollection<Channel> _channels = new();
     private readonly List<Channel> _allChannels = new();
+    private bool _channelsFromTv;
+    private bool _channelsLoaded;
+    private bool _loadingChannels;
+    private EpgGuide? _guide;
     private readonly ObservableCollection<TvApplication> _apps = new();
     private IReadOnlyList<AmbilightStyle> _styles = Array.Empty<AmbilightStyle>();
     private bool _muted;
@@ -37,6 +41,7 @@ public partial class MainWindow : Window
     private string? _apkPath;
     private string _ambiSetting = "NATURAL";
     private bool _tvOn = true;
+    private bool _tvResponds;
     private int? _currentCcid;
     private bool _discovering;
     private readonly EpgService _epg;
@@ -44,7 +49,7 @@ public partial class MainWindow : Window
 
     /// <summary>Én række i TV-guiden: YouSee-kanal + nu/næste som tekst.</summary>
     public sealed record GuideRow(string NumberText, int? Preset, string Name,
-                                  string NowText, string NextText);
+                                  string NowText, string NextText, int Ccid = 0);
 
     private readonly List<GuideRow> _allGuideRows = new();
 
@@ -56,7 +61,7 @@ public partial class MainWindow : Window
             Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
             "PhilipsRemote", "favorites.json");
         _favorites = new FavoritesStore(favoritesFile);
-        ChannelList.ItemsSource = _channels;
+        LoadChannelCache();
 
         // TV-guide: cache lokalt, så guiden virker ved opstart uden net;
         // frisk data hentes live fra EPGShare01-feedet i baggrunden.
@@ -93,7 +98,7 @@ public partial class MainWindow : Window
     private async Task StartupConnectAsync()
     {
         await RefreshStateAsync();
-        if (!_tvOn)
+        if (!_tvResponds)
         {
             SetStatus("Det gemte TV svarer ikke — søger efter TV på netværket …");
             await DiscoverAndConnectAsync();
@@ -113,11 +118,12 @@ public partial class MainWindow : Window
         _discovering = true;
         try
         {
-            SetOnline(false);
+            SetConnectionState(TvConnectionState.NotFound);
             var progress = new Progress<string>(SetStatus);
             var found = await TvDiscovery.DiscoverAsync(TimeSpan.FromSeconds(30), progress);
             if (found.Count == 0)
             {
+                SetConnectionState(TvConnectionState.NotFound);
                 SetStatus("Intet Philips-TV fundet på netværket. Tjek: TV'et er tændt og på " +
                           "samme netværk som computeren, netværksstandby er slået til på TV'et " +
                           "(Indstillinger → Netværk), og tillad appen i Windows Firewall. " +
@@ -181,11 +187,34 @@ public partial class MainWindow : Window
     private void SetStatus(string text) =>
         StatusText.Text = $"[{DateTime.Now:HH:mm:ss}] {text}";
 
-    private void SetOnline(bool online)
+    /// <summary>Forbindelsestilstand øverst: skelner mellem ikke fundet,
+    /// fundet men ikke parret (401) og forbundet.</summary>
+    private enum TvConnectionState { NotFound, FoundNotPaired, Connected }
+
+    private void SetConnectionState(TvConnectionState state)
     {
-        OnlineEllipse.Fill = (Brush)FindResource(online ? "GreenBrush" : "RedBrush");
-        OnlineText.Text = online ? "ONLINE" : "OFFLINE";
-        OnlineText.Foreground = (Brush)FindResource(online ? "GreenBrush" : "RedBrush");
+        var (text, brushKey) = state switch
+        {
+            TvConnectionState.Connected => ("ONLINE", "GreenBrush"),
+            TvConnectionState.FoundNotPaired => ("FUNDET · IKKE PARRET", "YellowBrush"),
+            _ => ("IKKE FUNDET", "RedBrush"),
+        };
+        OnlineEllipse.Fill = (Brush)FindResource(brushKey);
+        OnlineText.Text = text;
+        OnlineText.Foreground = (Brush)FindResource(brushKey);
+    }
+
+    /// <summary>401 fra TV'et: TV'et svarer, men app'en er ikke parret.
+    /// Sætter status derefter og returnerer true, hvis fejlen var 401.</summary>
+    private bool HandleNotPaired(Exception ex)
+    {
+        if (ex is not TvNotPairedException) return false;
+        _tvResponds = true;
+        _tvOn = true;
+        SetConnectionState(TvConnectionState.FoundNotPaired);
+        TvScreenInfoText.Text = "TV fundet, men ikke parret endnu — tryk PAR TV.";
+        SetStatus(ex.Message);
+        return true;
     }
 
     private async Task RunTvAsync(Func<JointSpaceClient, Task> action, string description)
@@ -198,7 +227,8 @@ public partial class MainWindow : Window
         }
         catch (Exception ex)
         {
-            SetStatus($"{description} fejlede: {ex.Message}");
+            if (!HandleNotPaired(ex))
+                SetStatus($"{description} fejlede: {ex.Message}");
         }
     }
 
@@ -212,17 +242,12 @@ public partial class MainWindow : Window
             watch.Stop();
             LatencyText.Text = watch.ElapsedMilliseconds.ToString();
             ApiText.Text = info.SoftwareVersion is { Length: > 0 } version ? $"API {version}" : "API 6";
-            SetOnline(info.IsReachable);
+            _tvResponds = info.IsReachable;
             _tvOn = info.IsReachable;
             if (!info.IsReachable) SetStatus("TV svarede ikke på system-probe.");
 
             var volume = await _client.GetVolumeAsync();
-            _muted = volume.Muted;
-            _suppressVolumeEvent = true;
-            VolumeSlider.Value = volume.Current;
-            _suppressVolumeEvent = false;
-            VolumeText.Text = $"VOL {volume.Current}";
-            MuteButton.Content = _muted ? "MUTED" : "MUTE";
+            SyncVolumeUi(volume);
 
             var current = await _client.GetCurrentChannelAsync();
             _currentCcid = current?.Ccid;
@@ -234,13 +259,13 @@ public partial class MainWindow : Window
             }
             else
             {
-                CurrentChannelHeaderText.Text = $"Nu: CH {current.Preset} // {current.Name}";
-                ChannelPresetText.Text = $"CH {current.Preset}";
+                var preset = ResolvePreset(current);
+                var presetText = preset > 0 ? preset.ToString() : "–";
+                CurrentChannelHeaderText.Text = $"Nu: CH {presetText} // {current.Name}";
+                ChannelPresetText.Text = $"CH {presetText}";
                 ChannelNameText.Text = current.Name;
-                // Fremhæv aktuel kanal i Kanaler, hvis listen er hentet.
-                var shown = _channels.FirstOrDefault(c => c.Ccid == current.Ccid);
-                if (shown is not null) ChannelList.SelectedItem = shown;
             }
+            SetConnectionState(TvConnectionState.Connected);
             TvScreenInfoText.Text = !_tvOn
                 ? "TV på standby — tryk VÆK (WOL) for at vække det."
                 : current is null
@@ -248,11 +273,23 @@ public partial class MainWindow : Window
                     : $"Kilde: Live TV · VOL {volume.Current}";
             UpdateTvGlow();
             RenderChannelStrip();
+            RenderChannelCards();
+            // Kanaler hentes automatisk ved forbindelse/parring — brugeren
+            // skal ikke trykke OPDATÉR først.
+            if (!_channelsLoaded && !_loadingChannels)
+                _ = LoadChannelsAsync();
         }
         catch (Exception ex)
         {
-            SetOnline(false);
+            if (HandleNotPaired(ex))
+            {
+                // TV'et svarer (401) — det er fundet, bare ikke parret.
+                UpdateTvGlow();
+                return;
+            }
+            SetConnectionState(TvConnectionState.NotFound);
             _tvOn = false;
+            _tvResponds = false;
             TvScreenInfoText.Text = "TV'et svarer ikke.";
             UpdateTvGlow();
             SetStatus($"Kunne ikke hente TV-status: {ex.Message}");
@@ -343,8 +380,11 @@ public partial class MainWindow : Window
         }
         catch (Exception ex)
         {
-            SetOnline(false);
-            SetStatus($"CONNECT fejlede: {ex.Message}");
+            if (!HandleNotPaired(ex))
+            {
+                SetConnectionState(TvConnectionState.NotFound);
+                SetStatus($"CONNECT fejlede: {ex.Message}");
+            }
         }
     }
 
@@ -370,8 +410,8 @@ public partial class MainWindow : Window
     {
         await RefreshStateAsync();
         await RefreshAmbilightTelemetryAsync();
-        if (_allChannels.Count > 0) await LoadChannelsAsync();
-        if (_apps.Count > 0) await LoadAppsAsync();
+        await LoadChannelsAsync();
+        await LoadAppsAsync();
     }
 
     // ---------- Strøm ----------
@@ -421,11 +461,61 @@ public partial class MainWindow : Window
     private async void VolumeDown_Click(object sender, RoutedEventArgs e) => await VolumeDownAsync();
     private async void MuteButton_Click(object sender, RoutedEventArgs e) => await MuteAsync();
 
+    private CancellationTokenSource? _volumeDebounce;
+
     private async void VolumeSlider_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
     {
         if (_suppressVolumeEvent || _client is null) return;
-        VolumeText.Text = $"VOL {(int)e.NewValue}";
-        await RunTvAsync(c => c.SetVolumeAsync((int)e.NewValue), "Sæt lydstyrke");
+        VolumeText.Text = ((int)Math.Round(e.NewValue)).ToString();
+
+        // Send først, når brugeren holder pause i trækket, og synkronisér
+        // derefter slider/label/header med TV'ets faktiske lydstyrke, så
+        // de aldrig viser forskellige tal.
+        _volumeDebounce?.Cancel();
+        var debounce = _volumeDebounce = new CancellationTokenSource();
+        try
+        {
+            await Task.Delay(400, debounce.Token);
+        }
+        catch (TaskCanceledException)
+        {
+            return;
+        }
+        var target = (int)Math.Round(VolumeSlider.Value);
+        await RunTvAsync(c => c.SetVolumeAsync(target), "Sæt lydstyrke");
+        await RefreshStateAsync();
+    }
+
+    /// <summary>Slider, label og header viser altid TV'ets faktiske lydstyrke.</summary>
+    private void SyncVolumeUi(VolumeState volume)
+    {
+        _muted = volume.Muted;
+        _suppressVolumeEvent = true;
+        try
+        {
+            if (volume.Max is > 0) VolumeSlider.Maximum = volume.Max.Value;
+            VolumeSlider.Value = Math.Clamp(volume.Current, VolumeSlider.Minimum, VolumeSlider.Maximum);
+        }
+        finally
+        {
+            _suppressVolumeEvent = false;
+        }
+        VolumeText.Text = volume.Current.ToString();
+        MuteButton.Content = _muted ? "MUTED" : "MUTE";
+    }
+
+    /// <summary>
+    /// Preset for aktuel kanal: TV'et sender nogle gange preset 0/manglende
+    /// i activities/tv. Slå op i den hentede TV-kanalliste (ccid), ellers i
+    /// EPG-kanallisten via navn. 0 = ukendt (vises som CH –).
+    /// </summary>
+    private int ResolvePreset(Channel current)
+    {
+        if (current.Preset > 0) return current.Preset;
+        var fromTvList = _allChannels.FirstOrDefault(c => c.Ccid == current.Ccid && c.Preset > 0);
+        if (fromTvList is not null) return fromTvList.Preset;
+        var matched = EpgChannelMatcher.Match(current.Name);
+        return matched?.Preset ?? matched?.Number ?? 0;
     }
 
     // ---------- Kanal / kilde ----------
@@ -491,37 +581,252 @@ public partial class MainWindow : Window
 
     // ---------- Kanaler / favoritter ----------
 
-    private async Task LoadChannelsAsync()
+    private string ChannelCacheFile => System.IO.Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+        "PhilipsRemote", "channels-cache.json");
+
+    /// <summary>
+    /// Vis den cachede TV-kanalliste med det samme ved start; den
+    /// opdateres i baggrunden, når forbindelsen er oppe.
+    /// </summary>
+    private void LoadChannelCache()
     {
-        if (_client is null) { SetStatus("TV er ikke konfigureret — brug PAR TV."); return; }
         try
         {
-            var channels = await _client.GetChannelsAsync();
+            if (!System.IO.File.Exists(ChannelCacheFile)) return;
+            var cached = System.Text.Json.JsonSerializer
+                .Deserialize<List<Channel>>(System.IO.File.ReadAllText(ChannelCacheFile));
+            if (cached is null || cached.Count == 0) return;
             _allChannels.Clear();
-            foreach (var ch in channels)
+            foreach (var ch in cached)
                 _allChannels.Add(ch with { IsFavorite = _favorites.IsFavorite(ch.Ccid) });
+            _channelsFromTv = true;
+            ChannelSourceText.Text =
+                $"Kilde: TV'ets egen kanalliste (cache, {_allChannels.Count} kanaler) — opdaterer …";
             ApplyChannelFilter();
             RenderChannelStrip();
-            SetStatus($"{_allChannels.Count} kanaler hentet.");
+            RenderGuideFromChannels();
         }
-        catch (Exception ex)
+        catch (Exception)
         {
-            SetStatus($"Kunne ikke hente kanaler: {ex.Message}");
+            // Beskadiget cache ignoreres; listen hentes fra TV'et.
         }
     }
 
-    private void ApplyChannelFilter()
+    private void SaveChannelCache()
     {
+        try
+        {
+            System.IO.Directory.CreateDirectory(
+                System.IO.Path.GetDirectoryName(ChannelCacheFile)!);
+            System.IO.File.WriteAllText(ChannelCacheFile,
+                System.Text.Json.JsonSerializer.Serialize(_allChannels));
+        }
+        catch (Exception)
+        {
+            // Cache er bedst-muligt.
+        }
+    }
+
+    /// <summary>
+    /// Hent kanaler automatisk fra TV'et (primær kilde). Fejler det, og
+    /// findes der ingen cachet TV-liste, vises den indbyggede
+    /// YouSee-fuldpakke-liste som fallback — UI'et siger ærligt hvilken.
+    /// Aldrig en tom liste uden forklaring.
+    /// </summary>
+    private async Task LoadChannelsAsync()
+    {
+        if (_client is null)
+        {
+            if (_allChannels.Count == 0) ShowFallbackChannels("TV er ikke konfigureret endnu");
+            return;
+        }
+        if (_loadingChannels) return;
+        _loadingChannels = true;
+        try
+        {
+            ChannelSourceText.Text = "Henter kanaler fra TV'et …";
+            var channels = await _client.GetChannelsAsync();
+            if (channels.Count == 0)
+                throw new System.IO.IOException("TV'et returnerede en tom kanalliste.");
+            _allChannels.Clear();
+            foreach (var ch in channels)
+                _allChannels.Add(ch with { IsFavorite = _favorites.IsFavorite(ch.Ccid) });
+            _channelsFromTv = true;
+            _channelsLoaded = true;
+            SaveChannelCache();
+            ChannelSourceText.Text =
+                $"Kilde: TV'ets egen kanalliste ({_allChannels.Count} kanaler). Klik på et kort for at stille ind.";
+            ApplyChannelFilter();
+            RenderChannelStrip();
+            RenderGuideFromChannels();
+            SetStatus($"{_allChannels.Count} kanaler hentet fra TV'et.");
+        }
+        catch (Exception ex)
+        {
+            if (HandleNotPaired(ex))
+            {
+                if (!_channelsFromTv)
+                    ShowFallbackChannels("TV'et er ikke parret endnu");
+                return;
+            }
+            if (_channelsFromTv && _allChannels.Count > 0)
+            {
+                ChannelSourceText.Text =
+                    $"Kilde: TV'ets egen kanalliste (cache, {_allChannels.Count} kanaler). " +
+                    $"Opdatering fejlede: {ex.Message}";
+                SetStatus($"Kunne ikke opdatere kanaler fra TV'et: {ex.Message}");
+            }
+            else
+            {
+                ShowFallbackChannels($"TV'ets liste kunne ikke hentes: {ex.Message}");
+            }
+        }
+        finally
+        {
+            _loadingChannels = false;
+        }
+    }
+
+    /// <summary>Fallback: indbygget YouSee-fuldpakke-liste (61 kanaler).</summary>
+    private void ShowFallbackChannels(string reason)
+    {
+        _allChannels.Clear();
+        foreach (var ch in EpgChannels.All.Where(c => c.Number > 0))
+        {
+            // Negativ ccid = fallback-kanal uden TV-ccid; tuning sker via
+            // kanalnummer-taster i stedet for activities/tv.
+            var ccid = -ch.Number;
+            _allChannels.Add(new Channel(ccid, ch.Number, ch.Name, "yousee")
+                { IsFavorite = _favorites.IsFavorite(ccid) });
+        }
+        _channelsFromTv = false;
+        ChannelSourceText.Text =
+            $"Kilde: indbygget YouSee-fuldpakke-liste ({_allChannels.Count} kanaler) — {reason}. " +
+            "Når TV'ets liste hentes, skifter Kanaler og TV-Guide til den.";
+        ApplyChannelFilter();
+        RenderChannelStrip();
+        RenderGuideFromChannels();
+    }
+
+    private void ApplyChannelFilter() => RenderChannelCards();
+
+    /// <summary>
+    /// Kanaler som overskueligt kort-grid: kanalnummer stort, navn,
+    /// nu-udsendelse fra EPG hvor data findes, favorit-stjerne og
+    /// fremhævet aktuel kanal. Klik tuner.
+    /// </summary>
+    private void RenderChannelCards()
+    {
+        if (ChannelGrid is null) return;
+        ChannelGrid.Children.Clear();
         var search = ChannelSearchText?.Text.Trim() ?? "";
-        _channels.Clear();
+        var onlyFavorites = OnlyFavoritesCheck?.IsChecked == true;
+        var shown = 0;
+
         foreach (var ch in _allChannels)
         {
-            if (OnlyFavoritesCheck?.IsChecked == true && !ch.IsFavorite) continue;
+            if (onlyFavorites && !ch.IsFavorite) continue;
             if (search.Length > 0 &&
                 !ch.Name.Contains(search, StringComparison.CurrentCultureIgnoreCase) &&
                 !ch.Preset.ToString().Contains(search)) continue;
-            _channels.Add(ch);
+            shown++;
+            ChannelGrid.Children.Add(BuildChannelCard(ch));
         }
+
+        ChannelEmptyText.Visibility = shown == 0 ? Visibility.Visible : Visibility.Collapsed;
+        ChannelEmptyText.Text = _allChannels.Count == 0
+            ? "Ingen kanaler endnu — forbind til TV'et, så hentes de automatisk."
+            : "Ingen kanaler matcher søgningen/filteret.";
+    }
+
+    private Border BuildChannelCard(Channel ch)
+    {
+        var isCurrent = ch.Ccid > 0 && ch.Ccid == _currentCcid;
+        var number = new TextBlock
+        {
+            Text = ch.Preset > 0 ? ch.Preset.ToString() : "–",
+            FontSize = 26, FontWeight = FontWeights.Bold,
+            Foreground = (Brush)FindResource("YellowBrush"),
+            VerticalAlignment = VerticalAlignment.Center,
+            Margin = new Thickness(0, 0, 10, 0)
+        };
+        var name = new TextBlock
+        {
+            Text = ch.Name, FontSize = 16, FontWeight = FontWeights.SemiBold,
+            Foreground = (Brush)FindResource("TextBrush"),
+            TextWrapping = TextWrapping.Wrap
+        };
+        var nowText = NowProgrammeText(ch);
+        var texts = new StackPanel();
+        texts.Children.Add(name);
+        if (nowText.Length > 0)
+            texts.Children.Add(new TextBlock
+            {
+                Text = nowText, FontSize = 12,
+                Foreground = (Brush)FindResource("DimBrush"),
+                TextWrapping = TextWrapping.Wrap
+            });
+
+        var star = new Button
+        {
+            Content = ch.IsFavorite ? "★" : "☆",
+            FontSize = 20,
+            Foreground = (Brush)FindResource(ch.IsFavorite ? "YellowBrush" : "DimBrush"),
+            Background = Brushes.Transparent, BorderThickness = new Thickness(0),
+            VerticalAlignment = VerticalAlignment.Top,
+            ToolTip = "Favorit"
+        };
+        star.Click += (_, _) => ToggleFavorite(ch);
+
+        var grid = new Grid();
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        Grid.SetColumn(number, 0);
+        Grid.SetColumn(texts, 1);
+        Grid.SetColumn(star, 2);
+        grid.Children.Add(number);
+        grid.Children.Add(texts);
+        grid.Children.Add(star);
+
+        var card = new Border
+        {
+            Child = grid,
+            Width = 300,
+            Margin = new Thickness(5),
+            Padding = new Thickness(12, 10, 12, 10),
+            CornerRadius = new CornerRadius(12),
+            BorderThickness = new Thickness(isCurrent ? 3 : 1),
+            BorderBrush = (Brush)FindResource(isCurrent ? "YellowBrush" : "DimBrush"),
+            Background = new SolidColorBrush(isCurrent
+                ? Color.FromRgb(0x4A, 0x3F, 0x2A)
+                : Color.FromRgb(0x3A, 0x34, 0x2E)),
+            Cursor = System.Windows.Input.Cursors.Hand,
+            ToolTip = isCurrent ? "Aktuel kanal" : "Klik for at stille ind"
+        };
+        card.MouseLeftButtonUp += async (_, _) => await TuneChannelAsync(ch);
+        return card;
+    }
+
+    private string NowProgrammeText(Channel ch)
+    {
+        if (_guide is null) return "";
+        var matched = _channelsFromTv
+            ? EpgChannelMatcher.Match(ch.Name)
+            : EpgChannels.ByNumber(ch.Preset);
+        if (matched is null) return "";
+        var current = _guide.NowNext(matched.Number, DateTimeOffset.UtcNow).Current;
+        return current is null ? "" : $"Nu: {current.Title}";
+    }
+
+    private void ToggleFavorite(Channel channel)
+    {
+        var isFavorite = !channel.IsFavorite;
+        _favorites.Set(channel.Ccid, isFavorite);
+        var idx = _allChannels.FindIndex(c => c.Ccid == channel.Ccid);
+        if (idx >= 0) _allChannels[idx] = _allChannels[idx] with { IsFavorite = isFavorite };
+        RenderChannelCards();
     }
 
     private async void RefreshChannels_Click(object sender, RoutedEventArgs e) => await LoadChannelsAsync();
@@ -530,36 +835,23 @@ public partial class MainWindow : Window
 
     private void ChannelSearchText_TextChanged(object sender, TextChangedEventArgs e) => ApplyChannelFilter();
 
-    private void Favorite_Changed(object sender, RoutedEventArgs e)
-    {
-        if (sender is CheckBox { DataContext: Channel channel } checkBox)
-        {
-            var isFavorite = checkBox.IsChecked == true;
-            _favorites.Set(channel.Ccid, isFavorite);
-            var idx = _allChannels.FindIndex(c => c.Ccid == channel.Ccid);
-            if (idx >= 0) _allChannels[idx] = _allChannels[idx] with { IsFavorite = isFavorite };
-            if (OnlyFavoritesCheck.IsChecked == true) ApplyChannelFilter();
-        }
-    }
-
     private async Task TuneChannelAsync(Channel channel)
     {
-        await RunTvAsync(c => c.TuneChannelAsync(channel), $"Stil ind på {channel.Name}");
-        await RefreshStateAsync();
-    }
-
-    private async void ChannelList_DoubleClick(object sender, MouseButtonEventArgs e)
-    {
-        if (ChannelList.SelectedItem is Channel channel)
-            await TuneChannelAsync(channel);
-    }
-
-    private async void TuneSelected_Click(object sender, RoutedEventArgs e)
-    {
-        if (ChannelList.SelectedItem is Channel channel)
-            await TuneChannelAsync(channel);
+        if (channel.Ccid > 0)
+        {
+            await RunTvAsync(c => c.TuneChannelAsync(channel), $"Stil ind på {channel.Name}");
+        }
         else
-            SetStatus("Vælg en kanal under Kanaler først.");
+        {
+            // Fallback-kanal uden TV-ccid: tast kanalnummeret + OK.
+            await RunTvAsync(async c =>
+            {
+                foreach (var digit in channel.Preset.ToString())
+                    await c.SendKeyAsync($"Digit{digit}");
+                await c.SendKeyAsync(Keys.Confirm);
+            }, $"Stil ind på {channel.Name}");
+        }
+        await RefreshStateAsync();
     }
 
     // ---------- TV-guide (EPG) ----------
@@ -600,10 +892,67 @@ public partial class MainWindow : Window
         }
     }
 
+    private bool _guideFromCache;
+
     private void RenderGuide(EpgGuide guide, bool fromCache)
     {
+        _guide = guide;
+        _guideFromCache = fromCache;
+        RenderGuideFromChannels();
+        RenderChannelCards(); // nu-udsendelse på kanalkortene
+    }
+
+    /// <summary>
+    /// TV-guiden bygges på TV'ets egne kanaler i preset-rækkefølge, hver
+    /// matchet mod EPG-feedet via normaliseret navn. Kun uden TV-liste
+    /// (fallback) vises YouSee-fuldpakken. Kanaler uden feed-match vises
+    /// ærligt uden programdata.
+    /// </summary>
+    private void RenderGuideFromChannels()
+    {
+        if (_guide is null) return;
+        var guide = _guide;
         var now = DateTimeOffset.UtcNow;
         _allGuideRows.Clear();
+        var matched = 0;
+        var withData = 0;
+
+        if (_channelsFromTv && _allChannels.Count > 0)
+        {
+            foreach (var tvChannel in _allChannels
+                         .OrderBy(c => c.Preset <= 0).ThenBy(c => c.Preset).ThenBy(c => c.Name))
+            {
+                var epgChannel = EpgChannelMatcher.Match(tvChannel.Name);
+                var numberText = tvChannel.Preset > 0 ? tvChannel.Preset.ToString() : "—";
+                if (epgChannel is null)
+                {
+                    _allGuideRows.Add(new GuideRow(numberText, tvChannel.Preset, tvChannel.Name,
+                        "Ingen guide-data (kanalen findes ikke i EPG-feedet)", "", tvChannel.Ccid));
+                    continue;
+                }
+                matched++;
+                var nowNext = guide.NowNext(epgChannel.Number, now);
+                if (nowNext.Current is null && nowNext.Next is null)
+                {
+                    _allGuideRows.Add(new GuideRow(numberText, tvChannel.Preset, tvChannel.Name,
+                        "Ingen guide-data i feedet", "", tvChannel.Ccid));
+                    continue;
+                }
+                withData++;
+                _allGuideRows.Add(new GuideRow(numberText, tvChannel.Preset, tvChannel.Name,
+                    FormatProgramme(nowNext.Current), FormatProgramme(nowNext.Next), tvChannel.Ccid));
+            }
+            ApplyGuideFilter();
+            var fetched = guide.FetchedAt.ToLocalTime();
+            var covers = guide.CoversUntil?.ToLocalTime();
+            GuideSrcText.Text =
+                $"TV'ets egne kanaler ({_allGuideRows.Count}) i preset-rækkefølge · " +
+                $"{matched} matchet mod EPG-feedet, {withData} med nu/næste · " +
+                $"{(_guideFromCache ? "cache" : "live")} hentet {fetched:dd. MMM 'kl.' HH:mm} fra EPGShare01 (DK)" +
+                (covers is not null ? $" · dækker til {covers:dd. MMM 'kl.' HH:mm}" : "");
+            return;
+        }
+
         foreach (var channel in EpgChannels.All)
         {
             var numberText = channel.Number > 0 ? channel.Number.ToString() : "—";
@@ -619,12 +968,12 @@ public partial class MainWindow : Window
         }
         ApplyGuideFilter();
 
-        var fetched = guide.FetchedAt.ToLocalTime();
-        var covers = guide.CoversUntil?.ToLocalTime();
+        var fetchedAt = guide.FetchedAt.ToLocalTime();
+        var coversUntil = guide.CoversUntil?.ToLocalTime();
         GuideSrcText.Text =
-            $"{(fromCache ? "Cache" : "Live")} hentet {fetched:dd. MMM 'kl.' HH:mm} fra EPGShare01 (DK) · " +
-            $"YouSee fuldpakke: {guide.ChannelCount} af 61 kanaler med data" +
-            (covers is not null ? $" · dækker til {covers:dd. MMM 'kl.' HH:mm}" : "") +
+            $"{(_guideFromCache ? "Cache" : "Live")} hentet {fetchedAt:dd. MMM 'kl.' HH:mm} fra EPGShare01 (DK) · " +
+            $"YouSee fuldpakke (fallback — TV'ets kanaler er ikke hentet endnu): {guide.ChannelCount} af 61 kanaler med data" +
+            (coversUntil is not null ? $" · dækker til {coversUntil:dd. MMM 'kl.' HH:mm}" : "") +
             " · TV 2 Regionerne, nabo-kanalen og Ekstrakanalen har ingen programmer i feedet";
     }
 
@@ -666,7 +1015,8 @@ public partial class MainWindow : Window
                       "men der kan ikke stilles ind på den herfra.");
             return;
         }
-        var channel = _allChannels.FirstOrDefault(c => c.Preset == row.Preset);
+        var channel = _allChannels.FirstOrDefault(c => row.Ccid != 0 && c.Ccid == row.Ccid)
+                      ?? _allChannels.FirstOrDefault(c => c.Preset == row.Preset);
         if (channel is not null)
             await TuneChannelAsync(channel);
         else
@@ -688,7 +1038,7 @@ public partial class MainWindow : Window
         }
         catch (Exception ex)
         {
-            SetStatus($"Kunne ikke hente apps: {ex.Message}");
+            if (!HandleNotPaired(ex)) SetStatus($"Kunne ikke hente apps: {ex.Message}");
         }
     }
 
@@ -779,7 +1129,7 @@ public partial class MainWindow : Window
         }
         catch (Exception ex)
         {
-            SetStatus($"Kunne ikke hente Ambilight-telemetri: {ex.Message}");
+            if (!HandleNotPaired(ex)) SetStatus($"Kunne ikke hente Ambilight-telemetri: {ex.Message}");
         }
     }
 
@@ -864,26 +1214,66 @@ public partial class MainWindow : Window
 
     private void PickApk_Click(object sender, RoutedEventArgs e)
     {
-        var dialog = new OpenFileDialog { Filter = "Android-pakke (*.apk)|*.apk" };
+        var dialog = new OpenFileDialog
+        {
+            Filter = "Android-pakke (*.apk)|*.apk",
+            Title = "Vælg TV-APK"
+        };
         if (dialog.ShowDialog() == true)
         {
             _apkPath = dialog.FileName;
             ApkPathText.Text = System.IO.Path.GetFileName(_apkPath);
+            ApkPathText.ToolTip = _apkPath;
             InstallApkButton.IsEnabled = true;
+            AdbStatusText.Text =
+                $"Valgt: {System.IO.Path.GetFileName(_apkPath)} — tryk INSTALLÉR APK for at overføre til TV'et via ADB.";
         }
     }
 
+    private string? TvHostForAdb() =>
+        !string.IsNullOrWhiteSpace(TargetHostText.Text) ? TargetHostText.Text.Trim()
+        : _config?.Host;
+
     private async void CheckAdb_Click(object sender, RoutedEventArgs e)
     {
-        var (_, message) = await _adb.CheckDevicesAsync();
-        AdbStatusText.Text = message;
-        SetStatus(message);
+        CheckAdbButton.IsEnabled = false;
+        try
+        {
+            var progress = new Progress<string>(msg =>
+            {
+                AdbStatusText.Text = msg;
+                SetStatus(msg);
+            });
+            var (_, message) = await _adb.CheckAsync(TvHostForAdb(), progress);
+            AdbStatusText.Text = message;
+            SetStatus(message);
+        }
+        finally
+        {
+            CheckAdbButton.IsEnabled = true;
+        }
     }
 
     private async void InstallApk_Click(object sender, RoutedEventArgs e)
     {
-        if (_apkPath is null) { SetStatus("Vælg en APK først."); return; }
-        var (_, message) = await _adb.InstallApkAsync(_apkPath);
-        SetStatus(message);
+        if (_apkPath is null) { SetStatus("Vælg en APK først med VÆLG APK."); return; }
+        InstallApkButton.IsEnabled = false;
+        CheckAdbButton.IsEnabled = false;
+        try
+        {
+            var progress = new Progress<string>(msg =>
+            {
+                AdbStatusText.Text = msg;
+                SetStatus(msg);
+            });
+            var (_, message) = await _adb.InstallApkAsync(_apkPath, TvHostForAdb(), progress);
+            AdbStatusText.Text = message;
+            SetStatus(message);
+        }
+        finally
+        {
+            InstallApkButton.IsEnabled = _apkPath is not null;
+            CheckAdbButton.IsEnabled = true;
+        }
     }
 }

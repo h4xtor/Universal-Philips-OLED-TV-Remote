@@ -9,6 +9,25 @@ using PhilipsRemote.Core.Network;
 namespace PhilipsRemote.Core.JointSpace;
 
 /// <summary>
+/// TV'et svarer, men app'en er ikke parret (ingen credentials, eller de
+/// gemte credentials blev afvist med 401). Beskeden er venlig dansk tekst
+/// til UI'et — TV'ets rå HTML-fejlside vises aldrig.
+/// </summary>
+public sealed class TvNotPairedException : Exception
+{
+    public TvNotPairedException(bool credentialsRejected)
+        : base(credentialsRejected
+            ? "TV'et afviste de gemte legitimationsoplysninger — par TV'et igen med PAR TV og indtast PIN-koden, der vises på TV-skærmen."
+            : "TV fundet, men ikke parret endnu — tryk PAR TV og indtast PIN-koden, der vises på TV-skærmen.")
+    {
+        CredentialsRejected = credentialsRejected;
+    }
+
+    /// <summary>True hvis gemte credentials blev afvist; false hvis der ingen er endnu.</summary>
+    public bool CredentialsRejected { get; }
+}
+
+/// <summary>
 /// Klient til Philips JointSpace v6, porteret fra Android-appens PhilipsApi.
 /// - GET /6/system går via HTTP port 1925 uden credentials.
 /// - Alt andet går via HTTPS port 1926 med HTTP Digest (efter PIN-parring).
@@ -143,11 +162,20 @@ public sealed class JointSpaceClient : IDisposable
             {
                 if (node is not JsonObject list) continue;
                 AddFrom(list["channels"] as JsonArray, Str(list, "id") ?? "all");
+                AddFrom(list["Channel"] as JsonArray, Str(list, "id") ?? "all");
             }
         }
         AddFrom(json?["channels"] as JsonArray, "all");
+        // Det rigtige TV svarer med en top-level "Channel"-liste (stort C)
+        // og list-id i "id" — verificeret mod Lennarts egen app-logik.
+        AddFrom(json?["Channel"] as JsonArray, Str(json, "id") ?? "all");
 
-        return result.OrderBy(c => c.Preset).ToList();
+        return result
+            .GroupBy(c => c.Ccid)
+            .Select(g => g.First())
+            .OrderBy(c => c.Preset <= 0 ? int.MaxValue : c.Preset)
+            .ThenBy(c => c.Name, StringComparer.CurrentCultureIgnoreCase)
+            .ToList();
     }
 
     public Task TuneChannelAsync(Channel channel, CancellationToken ct = default) =>
@@ -272,6 +300,11 @@ public sealed class JointSpaceClient : IDisposable
     private async Task<JsonObject?> SendAsync(
         HttpMethod method, string baseUrl, string path, JsonObject? body, bool useDigest, CancellationToken ct)
     {
+        // Autentificerede kald uden credentials kan kun give 401 fra TV'et.
+        // Sig det venligt med det samme i stedet for at vise TV'ets fejlside.
+        if (useDigest && !_config.HasCredentials)
+            throw new TvNotPairedException(credentialsRejected: false);
+
         var uri = new Uri(baseUrl + path);
 
         HttpRequestMessage Build(string? authorization)
@@ -289,8 +322,9 @@ public sealed class JointSpaceClient : IDisposable
 
         if (response.StatusCode == HttpStatusCode.Unauthorized && useDigest && _config.HasCredentials)
         {
-            var challengeHeader = response.Headers.WwwAuthenticate.FirstOrDefault()?.ToString()
-                ?? throw new HttpRequestException("TV svarede 401 uden Digest-challenge.");
+            var challengeHeader = response.Headers.WwwAuthenticate.FirstOrDefault()?.ToString();
+            if (challengeHeader is null)
+                throw new TvNotPairedException(credentialsRejected: true);
             var challenge = DigestAuth.ParseChallenge(challengeHeader);
             var authorization = DigestAuth.BuildAuthorizationHeader(
                 challenge, _config.Username!, _config.AuthKey!,
@@ -303,20 +337,46 @@ public sealed class JointSpaceClient : IDisposable
         return await ReadJsonAsync(response, path, ct);
     }
 
-    private static async Task<JsonObject?> ReadJsonAsync(HttpResponseMessage response, string path, CancellationToken ct)
+    private async Task<JsonObject?> ReadJsonAsync(HttpResponseMessage response, string path, CancellationToken ct)
     {
         var text = await response.Content.ReadAsStringAsync(ct);
+        if (response.StatusCode == HttpStatusCode.Unauthorized)
+            throw new TvNotPairedException(credentialsRejected: _config.HasCredentials);
         if (!response.IsSuccessStatusCode)
-            throw new HttpRequestException($"JointSpace '{path}' fejlede: {(int)response.StatusCode} {response.ReasonPhrase} {text}".Trim());
+        {
+            var detail = SanitizeErrorBody(text);
+            throw new HttpRequestException(
+                $"JointSpace '{path}' fejlede: {(int)response.StatusCode} {response.ReasonPhrase}" +
+                (detail.Length > 0 ? $" — {detail}" : ""));
+        }
         if (string.IsNullOrWhiteSpace(text)) return null;
         return JsonNode.Parse(text) as JsonObject;
+    }
+
+    /// <summary>
+    /// TV'et svarer med en hel HTML-fejlside ved fejl. Den må aldrig vises
+    /// råt i UI'et: tags fjernes, whitespace samles, og teksten klippes.
+    /// </summary>
+    internal static string SanitizeErrorBody(string? body)
+    {
+        if (string.IsNullOrWhiteSpace(body)) return "";
+        var noTags = System.Text.RegularExpressions.Regex.Replace(body, "<[^>]*>", " ");
+        var decoded = WebUtility.HtmlDecode(noTags);
+        var collapsed = System.Text.RegularExpressions.Regex.Replace(decoded, @"\s+", " ").Trim();
+        return collapsed.Length <= 180 ? collapsed : collapsed[..180].TrimEnd() + "…";
     }
 
     private static string? Str(JsonObject? o, string key) =>
         o is not null && o[key] is JsonValue v && v.TryGetValue<string>(out var s) ? s : null;
 
-    private static int? Int(JsonObject? o, string key) =>
-        o is not null && o[key] is JsonValue v && v.TryGetValue<int>(out var i) ? i : null;
+    private static int? Int(JsonObject? o, string key)
+    {
+        if (o is null || o[key] is not JsonValue v) return null;
+        if (v.TryGetValue<int>(out var i)) return i;
+        // TV'et sender preset/ccid som tekst i nogle svar (fx "1").
+        if (v.TryGetValue<string>(out var text) && int.TryParse(text, out var parsed)) return parsed;
+        return null;
+    }
 
     private static bool? Bool(JsonObject? o, string key) =>
         o is not null && o[key] is JsonValue v && v.TryGetValue<bool>(out var b) ? b : null;

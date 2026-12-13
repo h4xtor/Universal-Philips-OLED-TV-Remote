@@ -47,9 +47,17 @@ public sealed class Pairing
             ["device"] = device
         };
 
-        var result = await _client.SendRawAsync(HttpMethod.Post, secure: true,
-            "pair/request", body, useDigest: false, ct)
-            ?? throw new IOException("TV svarede tomt på pair/request.");
+        JsonObject? result;
+        try
+        {
+            result = await _client.SendRawAsync(HttpMethod.Post, secure: true,
+                "pair/request", body, useDigest: false, ct);
+        }
+        catch (TvNotPairedException)
+        {
+            throw new IOException("TV'et afviste parringsanmodningen — tjek, at TV'et er tændt, og prøv igen.");
+        }
+        if (result is null) throw new IOException("TV svarede tomt på pair/request.");
 
         var authKey = result["auth_key"]?.GetValue<string>() ?? "";
         var timestamp = result["timestamp"]?.GetValue<long>() ?? 0;
@@ -84,8 +92,16 @@ public sealed class Pairing
         var grantConfig = new TvConfig(_client.Host, null, session.DeviceId, session.AuthKey,
             _client.PinnedFingerprint);
         using var grantClient = _clientFactory(grantConfig);
-        var result = await grantClient.SendRawAsync(HttpMethod.Post, secure: true,
-            "pair/grant", body, useDigest: true, ct);
+        JsonObject? result;
+        try
+        {
+            result = await grantClient.SendRawAsync(HttpMethod.Post, secure: true,
+                "pair/grant", body, useDigest: true, ct);
+        }
+        catch (TvNotPairedException)
+        {
+            throw new IOException("TV afviste PIN-koden — tjek de 4 cifre på TV-skærmen og prøv igen.");
+        }
 
         var error = result?["error_id"]?.GetValue<string>() ?? "SUCCESS";
         if (error is not ("SUCCESS" or "SUCCESS_PAIRING"))

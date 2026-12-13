@@ -81,7 +81,6 @@ public partial class PairingWindow : Window
             saved.Save();
             _currentConfig = saved;
             ResultConfig = saved;
-            PairStatusText.Text = "Parret og gemt lokalt. Luk dialogen — app'en forbinder nu til TV'et.";
             PairPinText.Text = "";
             PairPinText.IsEnabled = false;
             ConfirmPairingButton.IsEnabled = false;
@@ -89,6 +88,10 @@ public partial class PairingWindow : Window
             _pairSession = null;
             _pairingClient?.Dispose();
             _pairingClient = null;
+            // Luk dialogen med det samme: MainWindow overtager de nye
+            // credentials og genhenter TV-status uden genstart.
+            DialogResult = true;
+            Close();
         }
         catch (Exception ex)
         {

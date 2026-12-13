@@ -152,7 +152,7 @@ public sealed class SimulatedTvHandler : HttpMessageHandler
         var ch = Channels.First(c => c.Ccid == CurrentChannelCcid);
         return new JsonObject
         {
-            ["channel"] = new JsonObject { ["ccid"] = ch.Ccid, ["preset"] = ch.Preset, ["name"] = ch.Name },
+            ["channel"] = new JsonObject { ["ccid"] = ch.Ccid, ["preset"] = ch.Preset.ToString(), ["name"] = ch.Name },
             ["channelList"] = new JsonObject { ["id"] = "all" }
         };
     }
@@ -167,13 +167,12 @@ public sealed class SimulatedTvHandler : HttpMessageHandler
 
     private JsonObject ChannelsJson()
     {
+        // Samme form som det rigtige TV: top-level "Channel"-liste og
+        // preset som tekst.
         var arr = new JsonArray();
         foreach (var c in Channels)
-            arr.Add(new JsonObject { ["ccid"] = c.Ccid, ["preset"] = c.Preset, ["name"] = c.Name });
-        return new JsonObject
-        {
-            ["channelLists"] = new JsonArray(new JsonObject { ["id"] = "all", ["channels"] = arr })
-        };
+            arr.Add(new JsonObject { ["ccid"] = c.Ccid, ["preset"] = c.Preset.ToString(), ["name"] = c.Name });
+        return new JsonObject { ["id"] = "all", ["Channel"] = arr };
     }
 
     private JsonObject ApplicationsJson()
