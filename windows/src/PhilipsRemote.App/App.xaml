@@ -3,80 +3,106 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              StartupUri="MainWindow.xaml">
     <Application.Resources>
-        <!-- ===== STUEKONSOL PREMIUM — varm aftenstemning: koral, guld og salvie
-             på varm koksgrå. Bløde gradienter, afrundede kort, subtile skygger
-             og tydelige hover-/tryk-/fokus-tilstande. Samme visuelle sprog som
-             demoen (windows/demo/index.html).
+        <!-- ===== STUEKONTROL (sort/grå) — visuel identitet: dyb sort til
+             mørkegrå, dæmpet guld/sølv-accent, koral LIVE-accent og champagne.
+             Glasagtige paneler, stor radius, blød glød og live-guiden som
+             højdepunkt. Samme visuelle sprog som demoen.
              Pensel- og stylenavne fra før er bevaret, så kode og XAML, der
-             refererer dem (fx GreenBrush/YellowBrush/RedBrush til statuspillen
-             og ConsoleButton til kanalchips/apps), virker uændret. ===== -->
+             refererer dem, virker uændret. ===== -->
 
         <FontFamily x:Key="TextFont">Segoe UI Variable Text, Segoe UI</FontFamily>
         <FontFamily x:Key="DisplayFont">Segoe UI Variable Display, Segoe UI</FontFamily>
 
         <!-- Kernefarver (navne bevaret — koden slår dem op med FindResource) -->
-        <SolidColorBrush x:Key="CyanBrush" Color="#E3B04B"/>
-        <SolidColorBrush x:Key="GreenBrush" Color="#A9BE94"/>
-        <SolidColorBrush x:Key="PinkBrush" Color="#F08066"/>
-        <SolidColorBrush x:Key="RedBrush" Color="#E06A52"/>
-        <SolidColorBrush x:Key="YellowBrush" Color="#E3B04B"/>
-        <SolidColorBrush x:Key="BlueBrush" Color="#8FB0C7"/>
-        <SolidColorBrush x:Key="DimBrush" Color="#A08E76"/>
-        <SolidColorBrush x:Key="MutedBrush" Color="#C2B3A0"/>
-        <SolidColorBrush x:Key="TextBrush" Color="#F7F0E4"/>
-        <SolidColorBrush x:Key="InkBrush" Color="#2B241D"/>
+        <SolidColorBrush x:Key="CyanBrush" Color="#E8C476"/>
+        <SolidColorBrush x:Key="GreenBrush" Color="#22E06C"/>
+        <!-- Forbindelsesstatus: GRØN = online, RØD = offline — entydigt overalt -->
+        <SolidColorBrush x:Key="OnlineBrush" Color="#22E06C"/>
+        <SolidColorBrush x:Key="OfflineBrush" Color="#FF3B30"/>
+        <SolidColorBrush x:Key="PinkBrush" Color="#FF7A66"/>
+        <SolidColorBrush x:Key="RedBrush" Color="#FF3B30"/>
+        <SolidColorBrush x:Key="YellowBrush" Color="#F4C86B"/>
+        <SolidColorBrush x:Key="BlueBrush" Color="#C9C9C4"/>
+        <SolidColorBrush x:Key="DimBrush" Color="#8A8A90"/>
+        <SolidColorBrush x:Key="MutedBrush" Color="#A8A8AD"/>
+        <SolidColorBrush x:Key="TextBrush" Color="#F5F5F2"/>
+        <SolidColorBrush x:Key="InkBrush" Color="#101012"/>
 
         <!-- Gradienter: vindue, paneler, knapper, TV-skærm, fjernbetjening -->
         <LinearGradientBrush x:Key="WindowBackgroundBrush" StartPoint="0,0" EndPoint="1,1">
-            <GradientStop Color="#231E1A" Offset="0"/>
-            <GradientStop Color="#2E2822" Offset="0.45"/>
-            <GradientStop Color="#39312A" Offset="1"/>
+            <GradientStop Color="#0A0A0B" Offset="0"/>
+            <GradientStop Color="#131315" Offset="0.45"/>
+            <GradientStop Color="#171719" Offset="1"/>
         </LinearGradientBrush>
         <LinearGradientBrush x:Key="PanelBackgroundBrush" StartPoint="0,0" EndPoint="0,1">
-            <GradientStop Color="#473D34" Offset="0"/>
-            <GradientStop Color="#382F29" Offset="1"/>
+            <GradientStop Color="#262628" Offset="0"/>
+            <GradientStop Color="#1C1C1F" Offset="1"/>
         </LinearGradientBrush>
         <LinearGradientBrush x:Key="PanelBorderBrush" StartPoint="0,0" EndPoint="0,1">
-            <GradientStop Color="#7D6A52" Offset="0"/>
-            <GradientStop Color="#4E4236" Offset="1"/>
+            <GradientStop Color="#58585F" Offset="0"/>
+            <GradientStop Color="#2A2A2E" Offset="1"/>
         </LinearGradientBrush>
         <LinearGradientBrush x:Key="ButtonBackgroundBrush" StartPoint="0,0" EndPoint="0,1">
-            <GradientStop Color="#55483B" Offset="0"/>
-            <GradientStop Color="#41372E" Offset="1"/>
+            <GradientStop Color="#242427" Offset="0"/>
+            <GradientStop Color="#1B1B1D" Offset="1"/>
         </LinearGradientBrush>
         <LinearGradientBrush x:Key="RemoteBackgroundBrush" StartPoint="0,0" EndPoint="0,1">
-            <GradientStop Color="#4C4136" Offset="0"/>
-            <GradientStop Color="#352D27" Offset="1"/>
+            <GradientStop Color="#222224" Offset="0"/>
+            <GradientStop Color="#141416" Offset="1"/>
         </LinearGradientBrush>
         <LinearGradientBrush x:Key="TvScreenBrush" StartPoint="0,0" EndPoint="0,1">
-            <GradientStop Color="#2C251F" Offset="0"/>
-            <GradientStop Color="#171310" Offset="1"/>
+            <GradientStop Color="#18181A" Offset="0"/>
+            <GradientStop Color="#050506" Offset="1"/>
         </LinearGradientBrush>
         <LinearGradientBrush x:Key="TvFrameBrush" StartPoint="0,0" EndPoint="1,1">
-            <GradientStop Color="#8A7357" Offset="0"/>
-            <GradientStop Color="#4E4236" Offset="0.55"/>
-            <GradientStop Color="#6E5C48" Offset="1"/>
+            <GradientStop Color="#7A7A82" Offset="0"/>
+            <GradientStop Color="#2A2A2E" Offset="0.55"/>
+            <GradientStop Color="#3D3D42" Offset="1"/>
         </LinearGradientBrush>
         <LinearGradientBrush x:Key="GoldGradientBrush" StartPoint="0,0" EndPoint="0,1">
-            <GradientStop Color="#F2C463" Offset="0"/>
-            <GradientStop Color="#E3B04B" Offset="0.55"/>
-            <GradientStop Color="#C29434" Offset="1"/>
+            <GradientStop Color="#F8D488" Offset="0"/>
+            <GradientStop Color="#F4C86B" Offset="0.55"/>
+            <GradientStop Color="#C99A3A" Offset="1"/>
         </LinearGradientBrush>
         <LinearGradientBrush x:Key="CoralGradientBrush" StartPoint="0,0" EndPoint="0,1">
-            <GradientStop Color="#F58A6E" Offset="0"/>
-            <GradientStop Color="#E8705A" Offset="0.55"/>
-            <GradientStop Color="#C95A48" Offset="1"/>
+            <GradientStop Color="#FF9A86" Offset="0"/>
+            <GradientStop Color="#FF7A66" Offset="0.55"/>
+            <GradientStop Color="#D94F5F" Offset="1"/>
         </LinearGradientBrush>
         <LinearGradientBrush x:Key="SageGradientBrush" StartPoint="0,0" EndPoint="0,1">
-            <GradientStop Color="#BCCDA9" Offset="0"/>
-            <GradientStop Color="#9CAF88" Offset="0.55"/>
-            <GradientStop Color="#7E9470" Offset="1"/>
+            <GradientStop Color="#F2DCA8" Offset="0"/>
+            <GradientStop Color="#E8C476" Offset="0.55"/>
+            <GradientStop Color="#B8B4AC" Offset="1"/>
         </LinearGradientBrush>
         <RadialGradientBrush x:Key="HeroWarmGlowBrush">
-            <GradientStop Color="#33E3B04B" Offset="0"/>
-            <GradientStop Color="#14E8705A" Offset="0.55"/>
+            <GradientStop Color="#33E8C476" Offset="0"/>
+            <GradientStop Color="#14B8B4AC" Offset="0.55"/>
             <GradientStop Color="#00000000" Offset="1"/>
         </RadialGradientBrush>
+
+        <LinearGradientBrush x:Key="AuroraGradientBrush" StartPoint="0,0" EndPoint="1,1">
+            <GradientStop Color="#E8C476" Offset="0"/>
+            <GradientStop Color="#979799" Offset="0.45"/>
+            <GradientStop Color="#B8B4AC" Offset="1"/>
+        </LinearGradientBrush>
+        <!-- STUEKONTROL-brand: hvid -> guld -> sølv med glød på sort -->
+        <LinearGradientBrush x:Key="BrandGradientBrush" StartPoint="0,0" EndPoint="1,0">
+            <GradientStop Color="#FFFFFF" Offset="0"/>
+            <GradientStop Color="#F4C86B" Offset="0.45"/>
+            <GradientStop Color="#E8C476" Offset="0.7"/>
+            <GradientStop Color="#B8B4AC" Offset="1"/>
+        </LinearGradientBrush>
+        <LinearGradientBrush x:Key="LiveGradientBrush" StartPoint="0,0" EndPoint="1,0">
+            <GradientStop Color="#FF5C6C" Offset="0"/>
+            <GradientStop Color="#FF7A66" Offset="1"/>
+        </LinearGradientBrush>
+        <SolidColorBrush x:Key="LiveBrush" Color="#FF5C6C"/>
+        <SolidColorBrush x:Key="AuroraTealBrush" Color="#E8C476"/>
+        <SolidColorBrush x:Key="AuroraVioletBrush" Color="#B8B4AC"/>
+        <LinearGradientBrush x:Key="GlassPanelBrush" StartPoint="0,0" EndPoint="0,1">
+            <GradientStop Color="#2C2C2E" Offset="0"/>
+            <GradientStop Color="#1A1A1C" Offset="1"/>
+        </LinearGradientBrush>
 
         <!-- ===== Knapper =====
              Hover/tryk lægges som et gennemsigtigt overlay oven på baggrunden,
@@ -84,8 +110,8 @@
              aldrig overskrives af hover-tilstanden. -->
         <Style x:Key="ConsoleButton" TargetType="Button">
             <Setter Property="Background" Value="{StaticResource ButtonBackgroundBrush}"/>
-            <Setter Property="Foreground" Value="#E3B04B"/>
-            <Setter Property="BorderBrush" Value="#6E5C48"/>
+            <Setter Property="Foreground" Value="#F4C86B"/>
+            <Setter Property="BorderBrush" Value="#3D3D42"/>
             <Setter Property="BorderThickness" Value="1"/>
             <Setter Property="FontFamily" Value="{StaticResource TextFont}"/>
             <Setter Property="FontSize" Value="14"/>
@@ -101,20 +127,20 @@
                                 BorderThickness="{TemplateBinding BorderThickness}"
                                 CornerRadius="12" SnapsToDevicePixels="True">
                             <Border.Effect>
-                                <DropShadowEffect BlurRadius="10" ShadowDepth="3" Opacity="0.28" Color="#120D0A"/>
+                                <DropShadowEffect BlurRadius="10" ShadowDepth="3" Opacity="0.28" Color="#050505"/>
                             </Border.Effect>
                             <Grid>
                                 <Border CornerRadius="11" IsHitTestVisible="False">
                                     <Border.Background>
                                         <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
-                                            <GradientStop Color="#14FFF3DC" Offset="0"/>
-                                            <GradientStop Color="#00FFF3DC" Offset="0.5"/>
+                                            <GradientStop Color="#14FFFFFF" Offset="0"/>
+                                            <GradientStop Color="#00FFFFFF" Offset="0.5"/>
                                         </LinearGradientBrush>
                                     </Border.Background>
                                 </Border>
                                 <Border x:Name="HoverOverlay" CornerRadius="11" Background="#FFFFFF"
                                         Opacity="0" IsHitTestVisible="False"/>
-                                <Border x:Name="FocusRing" CornerRadius="12" BorderBrush="#E3B04B"
+                                <Border x:Name="FocusRing" CornerRadius="14" BorderBrush="#E8C476"
                                         BorderThickness="2" Opacity="0" IsHitTestVisible="False"/>
                                 <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"
                                                   Margin="{TemplateBinding Padding}"
@@ -167,35 +193,35 @@
              som koden bygger) får samme udseende i stedet for WPF-standard. -->
         <Style TargetType="Button" BasedOn="{StaticResource ConsoleButton}"/>
         <Style x:Key="BtnGreen" TargetType="Button" BasedOn="{StaticResource ConsoleButton}">
-            <Setter Property="Foreground" Value="#A9BE94"/>
+            <Setter Property="Foreground" Value="#8FC7A8"/>
         </Style>
         <Style x:Key="BtnPink" TargetType="Button" BasedOn="{StaticResource ConsoleButton}">
-            <Setter Property="Foreground" Value="#F08066"/>
+            <Setter Property="Foreground" Value="#FF7A66"/>
         </Style>
         <Style x:Key="BtnRed" TargetType="Button" BasedOn="{StaticResource ConsoleButton}">
-            <Setter Property="Foreground" Value="#E06A52"/>
+            <Setter Property="Foreground" Value="#FF5C6C"/>
         </Style>
         <Style x:Key="BtnYellow" TargetType="Button" BasedOn="{StaticResource ConsoleButton}">
-            <Setter Property="Foreground" Value="#E3B04B"/>
+            <Setter Property="Foreground" Value="#F4C86B"/>
         </Style>
         <Style x:Key="BtnBlue" TargetType="Button" BasedOn="{StaticResource ConsoleButton}">
-            <Setter Property="Foreground" Value="#8FB0C7"/>
+            <Setter Property="Foreground" Value="#C9C9C4"/>
         </Style>
         <Style x:Key="BtnWhite" TargetType="Button" BasedOn="{StaticResource ConsoleButton}">
-            <Setter Property="Foreground" Value="#F7F0E4"/>
+            <Setter Property="Foreground" Value="#F5F5F2"/>
         </Style>
         <!-- Primær handling: fyldt guld med mørk tekst -->
         <Style x:Key="BtnPrimary" TargetType="Button" BasedOn="{StaticResource ConsoleButton}">
-            <Setter Property="Background" Value="{StaticResource GoldGradientBrush}"/>
-            <Setter Property="Foreground" Value="#2B241D"/>
-            <Setter Property="BorderBrush" Value="#A87F2A"/>
+            <Setter Property="Background" Value="{StaticResource AuroraGradientBrush}"/>
+            <Setter Property="Foreground" Value="#FFFFFF"/>
+            <Setter Property="BorderBrush" Value="#E8C476"/>
             <Setter Property="FontWeight" Value="Bold"/>
         </Style>
         <!-- Bekræftende handling: fyldt salvie med mørk tekst -->
         <Style x:Key="BtnGreenFilled" TargetType="Button" BasedOn="{StaticResource ConsoleButton}">
             <Setter Property="Background" Value="{StaticResource SageGradientBrush}"/>
-            <Setter Property="Foreground" Value="#26301F"/>
-            <Setter Property="BorderBrush" Value="#6E8460"/>
+            <Setter Property="Foreground" Value="#1A1408"/>
+            <Setter Property="BorderBrush" Value="#8A6D2F"/>
             <Setter Property="FontWeight" Value="Bold"/>
         </Style>
         <!-- Rocker-knap (VOL / KANAL): ekstra stor -->
@@ -204,17 +230,17 @@
             <Setter Property="Padding" Value="12,18"/>
         </Style>
         <Style x:Key="RockerGreen" TargetType="Button" BasedOn="{StaticResource RockerButton}">
-            <Setter Property="Foreground" Value="#A9BE94"/>
+            <Setter Property="Foreground" Value="#8FC7A8"/>
         </Style>
         <Style x:Key="RockerPink" TargetType="Button" BasedOn="{StaticResource RockerButton}">
-            <Setter Property="Foreground" Value="#F08066"/>
+            <Setter Property="Foreground" Value="#FF7A66"/>
         </Style>
 
         <!-- Runde knapper til den runde fjernbetjening (power + OK + D-pad-pile) -->
         <Style x:Key="RoundButton" TargetType="Button">
             <Setter Property="Background" Value="{StaticResource ButtonBackgroundBrush}"/>
-            <Setter Property="Foreground" Value="#F7F0E4"/>
-            <Setter Property="BorderBrush" Value="#6E5C48"/>
+            <Setter Property="Foreground" Value="#F5F5F2"/>
+            <Setter Property="BorderBrush" Value="#3D3D42"/>
             <Setter Property="BorderThickness" Value="1"/>
             <Setter Property="FontFamily" Value="{StaticResource TextFont}"/>
             <Setter Property="FontWeight" Value="Bold"/>
@@ -228,20 +254,20 @@
                                      Stroke="{TemplateBinding BorderBrush}"
                                      StrokeThickness="{TemplateBinding BorderThickness}">
                                 <Ellipse.Effect>
-                                    <DropShadowEffect BlurRadius="12" ShadowDepth="4" Opacity="0.32" Color="#120D0A"/>
+                                    <DropShadowEffect BlurRadius="12" ShadowDepth="4" Opacity="0.32" Color="#050505"/>
                                 </Ellipse.Effect>
                             </Ellipse>
                             <Ellipse Margin="3" IsHitTestVisible="False">
                                 <Ellipse.Fill>
                                     <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
-                                        <GradientStop Color="#1CFFF3DC" Offset="0"/>
-                                        <GradientStop Color="#00FFF3DC" Offset="0.55"/>
+                                        <GradientStop Color="#1CFFFFFF" Offset="0"/>
+                                        <GradientStop Color="#00FFFFFF" Offset="0.55"/>
                                     </LinearGradientBrush>
                                 </Ellipse.Fill>
                             </Ellipse>
                             <Ellipse x:Name="HoverOverlay" Margin="1" Fill="#FFFFFF"
                                      Opacity="0" IsHitTestVisible="False"/>
-                            <Ellipse x:Name="FocusRing" Stroke="#E3B04B" StrokeThickness="2"
+                            <Ellipse x:Name="FocusRing" Stroke="#E8C476" StrokeThickness="2"
                                      Opacity="0" IsHitTestVisible="False"/>
                             <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"
                                               RecognizesAccessKey="True"/>
@@ -290,12 +316,12 @@
         <Style x:Key="RoundPowerButton" TargetType="Button" BasedOn="{StaticResource RoundButton}">
             <Setter Property="Background" Value="{StaticResource CoralGradientBrush}"/>
             <Setter Property="Foreground" Value="#FFFFFF"/>
-            <Setter Property="BorderBrush" Value="#A84A38"/>
+            <Setter Property="BorderBrush" Value="#B23A4A"/>
         </Style>
         <Style x:Key="RoundOkButton" TargetType="Button" BasedOn="{StaticResource RoundButton}">
-            <Setter Property="Background" Value="{StaticResource GoldGradientBrush}"/>
-            <Setter Property="Foreground" Value="#2B241D"/>
-            <Setter Property="BorderBrush" Value="#A87F2A"/>
+            <Setter Property="Background" Value="{StaticResource AuroraGradientBrush}"/>
+            <Setter Property="Foreground" Value="#FFFFFF"/>
+            <Setter Property="BorderBrush" Value="#E8C476"/>
         </Style>
 
         <!-- Paneler og typografi -->
@@ -303,34 +329,34 @@
             <Setter Property="Background" Value="{StaticResource PanelBackgroundBrush}"/>
             <Setter Property="BorderBrush" Value="{StaticResource PanelBorderBrush}"/>
             <Setter Property="BorderThickness" Value="1"/>
-            <Setter Property="CornerRadius" Value="18"/>
+            <Setter Property="CornerRadius" Value="22"/>
             <Setter Property="Padding" Value="16"/>
             <Setter Property="Effect">
                 <Setter.Value>
-                    <DropShadowEffect BlurRadius="22" ShadowDepth="6" Opacity="0.3" Color="#120D0A"/>
+                    <DropShadowEffect BlurRadius="22" ShadowDepth="6" Opacity="0.3" Color="#050505"/>
                 </Setter.Value>
             </Setter>
         </Style>
         <Style x:Key="PanelTitle" TargetType="TextBlock">
-            <Setter Property="Foreground" Value="#E3B04B"/>
+            <Setter Property="Foreground" Value="#F4C86B"/>
             <Setter Property="FontFamily" Value="{StaticResource DisplayFont}"/>
             <Setter Property="FontWeight" Value="Bold"/>
             <Setter Property="FontSize" Value="13"/>
         </Style>
         <Style x:Key="PanelSub" TargetType="TextBlock">
-            <Setter Property="Foreground" Value="#C2B3A0"/>
+            <Setter Property="Foreground" Value="#A8A8AD"/>
             <Setter Property="FontFamily" Value="{StaticResource TextFont}"/>
             <Setter Property="FontSize" Value="12"/>
             <Setter Property="LineHeight" Value="17"/>
         </Style>
         <Style x:Key="HintText" TargetType="TextBlock">
-            <Setter Property="Foreground" Value="#A08E76"/>
+            <Setter Property="Foreground" Value="#8A8A90"/>
             <Setter Property="FontFamily" Value="{StaticResource TextFont}"/>
             <Setter Property="FontSize" Value="10.5"/>
             <Setter Property="HorizontalAlignment" Value="Center"/>
         </Style>
         <Style x:Key="FieldLabel" TargetType="TextBlock">
-            <Setter Property="Foreground" Value="#A08E76"/>
+            <Setter Property="Foreground" Value="#8A8A90"/>
             <Setter Property="FontFamily" Value="{StaticResource TextFont}"/>
             <Setter Property="FontWeight" Value="Bold"/>
             <Setter Property="FontSize" Value="11.5"/>
@@ -339,12 +365,12 @@
 
         <!-- Tekstfelter: afrundede, indsat skygge-look, guld fokus-ring -->
         <Style x:Key="ConsoleTextBox" TargetType="TextBox">
-            <Setter Property="Background" Value="#221D19"/>
-            <Setter Property="Foreground" Value="#F7F0E4"/>
-            <Setter Property="CaretBrush" Value="#E3B04B"/>
-            <Setter Property="SelectionBrush" Value="#E3B04B"/>
-            <Setter Property="SelectionTextBrush" Value="#2B241D"/>
-            <Setter Property="BorderBrush" Value="#5A4C3C"/>
+            <Setter Property="Background" Value="#101012"/>
+            <Setter Property="Foreground" Value="#F5F5F2"/>
+            <Setter Property="CaretBrush" Value="#F4C86B"/>
+            <Setter Property="SelectionBrush" Value="#F4C86B"/>
+            <Setter Property="SelectionTextBrush" Value="#101012"/>
+            <Setter Property="BorderBrush" Value="#333338"/>
             <Setter Property="BorderThickness" Value="1"/>
             <Setter Property="FontFamily" Value="{StaticResource TextFont}"/>
             <Setter Property="FontSize" Value="14"/>
@@ -365,13 +391,13 @@
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="Bd" Property="BorderBrush" Value="#7D6A52"/>
+                                <Setter TargetName="Bd" Property="BorderBrush" Value="#58585F"/>
                             </Trigger>
                             <Trigger Property="IsKeyboardFocused" Value="True">
-                                <Setter TargetName="Bd" Property="BorderBrush" Value="#E3B04B"/>
+                                <Setter TargetName="Bd" Property="BorderBrush" Value="#F4C86B"/>
                                 <Setter TargetName="Bd" Property="Effect">
                                     <Setter.Value>
-                                        <DropShadowEffect BlurRadius="12" ShadowDepth="0" Opacity="0.45" Color="#E3B04B"/>
+                                        <DropShadowEffect BlurRadius="12" ShadowDepth="0" Opacity="0.45" Color="#F4C86B"/>
                                     </Setter.Value>
                                 </Setter>
                             </Trigger>
@@ -384,7 +410,7 @@
             </Setter>
         </Style>
         <Style x:Key="TargetTextBox" TargetType="TextBox" BasedOn="{StaticResource ConsoleTextBox}">
-            <Setter Property="Foreground" Value="#A9BE94"/>
+            <Setter Property="Foreground" Value="#8FC7A8"/>
             <Setter Property="FontWeight" Value="SemiBold"/>
         </Style>
 
@@ -412,13 +438,13 @@
             <Setter Property="FontFamily" Value="{StaticResource TextFont}"/>
             <Setter Property="FontSize" Value="13.5"/>
             <Setter Property="FontWeight" Value="SemiBold"/>
-            <Setter Property="Foreground" Value="#C2B3A0"/>
+            <Setter Property="Foreground" Value="#A8A8AD"/>
             <Setter Property="Cursor" Value="Hand"/>
             <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="TabItem">
-                        <Border x:Name="Bd" Background="#382F29" BorderBrush="#5A4C3C" BorderThickness="1"
+                        <Border x:Name="Bd" Background="#1C1C1F" BorderBrush="#333338" BorderThickness="1"
                                 CornerRadius="999" Padding="22,10" Margin="0,0,8,0">
                             <Grid>
                                 <Border x:Name="HoverOverlay" CornerRadius="999" Background="#FFFFFF"
@@ -433,18 +459,18 @@
                             </Trigger>
                             <Trigger Property="IsSelected" Value="True">
                                 <Setter TargetName="Bd" Property="Background"
-                                        Value="{StaticResource GoldGradientBrush}"/>
-                                <Setter TargetName="Bd" Property="BorderBrush" Value="#A87F2A"/>
-                                <Setter Property="Foreground" Value="#2B241D"/>
+                                        Value="{StaticResource AuroraGradientBrush}"/>
+                                <Setter TargetName="Bd" Property="BorderBrush" Value="#E8C476"/>
+                                <Setter Property="Foreground" Value="#FFFFFF"/>
                                 <Setter Property="FontWeight" Value="Bold"/>
                                 <Setter TargetName="Bd" Property="Effect">
                                     <Setter.Value>
-                                        <DropShadowEffect BlurRadius="14" ShadowDepth="3" Opacity="0.35" Color="#120D0A"/>
+                                        <DropShadowEffect BlurRadius="14" ShadowDepth="3" Opacity="0.35" Color="#050505"/>
                                     </Setter.Value>
                                 </Setter>
                             </Trigger>
                             <Trigger Property="IsKeyboardFocused" Value="True">
-                                <Setter TargetName="Bd" Property="BorderBrush" Value="#E3B04B"/>
+                                <Setter TargetName="Bd" Property="BorderBrush" Value="#F4C86B"/>
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -456,9 +482,9 @@
              Rækkeskabelonen bruger GridViewRowPresenter med kolonnerne fra
              ListView'et, så GridView-kolonnerne i MainWindow virker uændret. -->
         <Style TargetType="ListView">
-            <Setter Property="Background" Value="#221D19"/>
-            <Setter Property="Foreground" Value="#F7F0E4"/>
-            <Setter Property="BorderBrush" Value="#5A4C3C"/>
+            <Setter Property="Background" Value="#101012"/>
+            <Setter Property="Foreground" Value="#F5F5F2"/>
+            <Setter Property="BorderBrush" Value="#333338"/>
             <Setter Property="BorderThickness" Value="1"/>
             <Setter Property="FontFamily" Value="{StaticResource TextFont}"/>
             <Setter Property="FontSize" Value="14"/>
@@ -489,23 +515,23 @@
                     <ControlTemplate TargetType="ListViewItem">
                         <Border x:Name="Bd" Background="Transparent" BorderBrush="Transparent"
                                 BorderThickness="1" CornerRadius="10" SnapsToDevicePixels="True">
-                            <GridViewRowPresenter Margin="{TemplateBinding Padding}"
-                                                  Content="{TemplateBinding Content}"
-                                                  Columns="{Binding View.Columns, RelativeSource={RelativeSource AncestorType=ListView}}"/>
+                            <ContentPresenter Margin="{TemplateBinding Padding}"
+                                              Content="{TemplateBinding Content}"
+                                              ContentTemplate="{TemplateBinding ContentTemplate}"/>
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="ItemsControl.AlternationIndex" Value="1">
-                                <Setter TargetName="Bd" Property="Background" Value="#14FFF3DC"/>
+                                <Setter TargetName="Bd" Property="Background" Value="#14FFFFFF"/>
                             </Trigger>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="Bd" Property="Background" Value="#55483B"/>
-                                <Setter TargetName="Bd" Property="BorderBrush" Value="#6E5C48"/>
+                                <Setter TargetName="Bd" Property="Background" Value="#242427"/>
+                                <Setter TargetName="Bd" Property="BorderBrush" Value="#3D3D42"/>
                             </Trigger>
                             <Trigger Property="IsSelected" Value="True">
                                 <Setter TargetName="Bd" Property="Background"
-                                        Value="{StaticResource GoldGradientBrush}"/>
-                                <Setter TargetName="Bd" Property="BorderBrush" Value="#A87F2A"/>
-                                <Setter Property="Foreground" Value="#2B241D"/>
+                                        Value="{StaticResource AuroraGradientBrush}"/>
+                                <Setter TargetName="Bd" Property="BorderBrush" Value="#E8C476"/>
+                                <Setter Property="Foreground" Value="#FFFFFF"/>
                                 <Setter Property="FontWeight" Value="SemiBold"/>
                             </Trigger>
                             <Trigger Property="IsEnabled" Value="False">
@@ -518,7 +544,7 @@
         </Style>
         <Style TargetType="{x:Type GridViewColumnHeader}">
             <Setter Property="Background" Value="{StaticResource PanelBackgroundBrush}"/>
-            <Setter Property="Foreground" Value="#E3B04B"/>
+            <Setter Property="Foreground" Value="#F4C86B"/>
             <Setter Property="FontFamily" Value="{StaticResource TextFont}"/>
             <Setter Property="FontWeight" Value="Bold"/>
             <Setter Property="FontSize" Value="11.5"/>
@@ -529,7 +555,7 @@
                     <ControlTemplate TargetType="{x:Type GridViewColumnHeader}">
                         <Grid>
                             <Border x:Name="Bd" Background="{TemplateBinding Background}"
-                                    BorderBrush="#4E4236" BorderThickness="0,0,0,1"
+                                    BorderBrush="#2A2A2E" BorderThickness="0,0,0,1"
                                     Padding="{TemplateBinding Padding}">
                                 <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
                                                   VerticalAlignment="Center" RecognizesAccessKey="True"/>
@@ -545,7 +571,7 @@
                         </Grid>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="Bd" Property="Background" Value="#55483B"/>
+                                <Setter TargetName="Bd" Property="Background" Value="#242427"/>
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -555,7 +581,7 @@
 
         <!-- Afkrydsningsfelt med afrundet boks og guld-flueben -->
         <Style TargetType="CheckBox">
-            <Setter Property="Foreground" Value="#C2B3A0"/>
+            <Setter Property="Foreground" Value="#A8A8AD"/>
             <Setter Property="FontFamily" Value="{StaticResource TextFont}"/>
             <Setter Property="FontSize" Value="12.5"/>
             <Setter Property="Cursor" Value="Hand"/>
@@ -569,15 +595,15 @@
                                 <ColumnDefinition Width="*"/>
                             </Grid.ColumnDefinitions>
                             <Border x:Name="Box" Grid.Column="0" Width="21" Height="21" CornerRadius="6"
-                                    Background="#221D19" BorderBrush="#6E5C48" BorderThickness="1"
+                                    Background="#101012" BorderBrush="#3D3D42" BorderThickness="1"
                                     VerticalAlignment="Center">
                                 <Grid>
                                     <Path x:Name="CheckMark" Data="M 4,11 L 8.5,15.5 L 17,5.5"
-                                          Stroke="#E3B04B" StrokeThickness="2.6"
+                                          Stroke="#F4C86B" StrokeThickness="2.6"
                                           StrokeStartLineCap="Round" StrokeEndLineCap="Round"
                                           StrokeLineJoin="Round" Visibility="Collapsed"/>
                                     <Path x:Name="IndeterminateMark" Data="M 5,10.5 L 16,10.5"
-                                          Stroke="#E3B04B" StrokeThickness="2.6"
+                                          Stroke="#F4C86B" StrokeThickness="2.6"
                                           StrokeStartLineCap="Round" StrokeEndLineCap="Round"
                                           Visibility="Collapsed"/>
                                 </Grid>
@@ -588,16 +614,16 @@
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsChecked" Value="True">
                                 <Setter TargetName="CheckMark" Property="Visibility" Value="Visible"/>
-                                <Setter TargetName="Box" Property="BorderBrush" Value="#E3B04B"/>
+                                <Setter TargetName="Box" Property="BorderBrush" Value="#F4C86B"/>
                             </Trigger>
                             <Trigger Property="IsChecked" Value="{x:Null}">
                                 <Setter TargetName="IndeterminateMark" Property="Visibility" Value="Visible"/>
                             </Trigger>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="Box" Property="BorderBrush" Value="#E3B04B"/>
+                                <Setter TargetName="Box" Property="BorderBrush" Value="#F4C86B"/>
                             </Trigger>
                             <Trigger Property="IsKeyboardFocused" Value="True">
-                                <Setter TargetName="Box" Property="BorderBrush" Value="#E3B04B"/>
+                                <Setter TargetName="Box" Property="BorderBrush" Value="#F4C86B"/>
                             </Trigger>
                             <Trigger Property="IsEnabled" Value="False">
                                 <Setter Property="Opacity" Value="0.42"/>
@@ -611,7 +637,7 @@
         <!-- Rulleliste (Ambilight-stile): mørk, afrundet, guld-valg i listen -->
         <Style TargetType="ComboBoxItem">
             <Setter Property="Background" Value="Transparent"/>
-            <Setter Property="Foreground" Value="#F7F0E4"/>
+            <Setter Property="Foreground" Value="#F5F5F2"/>
             <Setter Property="FontFamily" Value="{StaticResource TextFont}"/>
             <Setter Property="FontSize" Value="13.5"/>
             <Setter Property="Padding" Value="12,8"/>
@@ -624,12 +650,12 @@
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsHighlighted" Value="True">
-                                <Setter TargetName="Bd" Property="Background" Value="#55483B"/>
+                                <Setter TargetName="Bd" Property="Background" Value="#242427"/>
                             </Trigger>
                             <Trigger Property="IsSelected" Value="True">
                                 <Setter TargetName="Bd" Property="Background"
                                         Value="{StaticResource GoldGradientBrush}"/>
-                                <Setter Property="Foreground" Value="#2B241D"/>
+                                <Setter Property="Foreground" Value="#101012"/>
                                 <Setter Property="FontWeight" Value="SemiBold"/>
                             </Trigger>
                             <Trigger Property="IsEnabled" Value="False">
@@ -642,8 +668,8 @@
         </Style>
         <Style TargetType="ComboBox">
             <Setter Property="Background" Value="{StaticResource ButtonBackgroundBrush}"/>
-            <Setter Property="Foreground" Value="#F7F0E4"/>
-            <Setter Property="BorderBrush" Value="#6E5C48"/>
+            <Setter Property="Foreground" Value="#F5F5F2"/>
+            <Setter Property="BorderBrush" Value="#3D3D42"/>
             <Setter Property="BorderThickness" Value="1"/>
             <Setter Property="FontFamily" Value="{StaticResource TextFont}"/>
             <Setter Property="FontSize" Value="13.5"/>
@@ -663,17 +689,17 @@
                                                 BorderBrush="{Binding BorderBrush, RelativeSource={RelativeSource AncestorType=ComboBox}}"
                                                 BorderThickness="{Binding BorderThickness, RelativeSource={RelativeSource AncestorType=ComboBox}}"
                                                 CornerRadius="12">
-                                            <Path Data="M 0,0 L 5,6 L 10,0" Stroke="#E3B04B" StrokeThickness="2"
+                                            <Path Data="M 0,0 L 5,6 L 10,0" Stroke="#F4C86B" StrokeThickness="2"
                                                   StrokeStartLineCap="Round" StrokeEndLineCap="Round"
                                                   HorizontalAlignment="Right" VerticalAlignment="Center"
                                                   Margin="0,0,14,0"/>
                                         </Border>
                                         <ControlTemplate.Triggers>
                                             <Trigger Property="IsMouseOver" Value="True">
-                                                <Setter TargetName="Bd" Property="BorderBrush" Value="#E3B04B"/>
+                                                <Setter TargetName="Bd" Property="BorderBrush" Value="#F4C86B"/>
                                             </Trigger>
                                             <Trigger Property="IsChecked" Value="True">
-                                                <Setter TargetName="Bd" Property="BorderBrush" Value="#E3B04B"/>
+                                                <Setter TargetName="Bd" Property="BorderBrush" Value="#F4C86B"/>
                                             </Trigger>
                                         </ControlTemplate.Triggers>
                                     </ControlTemplate>
@@ -693,10 +719,10 @@
                                    Placement="Bottom">
                                 <Grid MinWidth="{TemplateBinding ActualWidth}"
                                       MaxHeight="{TemplateBinding MaxDropDownHeight}">
-                                    <Border Background="#382F29" BorderBrush="#6E5C48" BorderThickness="1"
+                                    <Border Background="#1C1C1F" BorderBrush="#3D3D42" BorderThickness="1"
                                             CornerRadius="14" Margin="0,6,0,10">
                                         <Border.Effect>
-                                            <DropShadowEffect BlurRadius="20" ShadowDepth="6" Opacity="0.4" Color="#120D0A"/>
+                                            <DropShadowEffect BlurRadius="20" ShadowDepth="6" Opacity="0.4" Color="#050505"/>
                                         </Border.Effect>
                                         <ScrollViewer Margin="4" Focusable="False">
                                             <ItemsPresenter/>
@@ -720,7 +746,7 @@
 
         <!-- Volumen-skyder: guld-spor og rund guld-knop -->
         <Style TargetType="Slider">
-            <Setter Property="Foreground" Value="#E3B04B"/>
+            <Setter Property="Foreground" Value="#F4C86B"/>
             <Setter Property="MinHeight" Value="32"/>
             <Setter Property="Cursor" Value="Hand"/>
             <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
@@ -728,8 +754,8 @@
                 <Setter.Value>
                     <ControlTemplate TargetType="Slider">
                         <Grid>
-                            <Border Height="6" CornerRadius="3" Background="#221D19"
-                                    BorderBrush="#4E4236" BorderThickness="1"
+                            <Border Height="6" CornerRadius="3" Background="#101012"
+                                    BorderBrush="#2A2A2E" BorderThickness="1"
                                     VerticalAlignment="Center" Margin="11,0"/>
                             <Track x:Name="PART_Track" VerticalAlignment="Center" Margin="11,0">
                                 <Track.DecreaseRepeatButton>
@@ -748,21 +774,21 @@
                                             <ControlTemplate TargetType="Thumb">
                                                 <Grid>
                                                     <Ellipse x:Name="Knob" Fill="{StaticResource GoldGradientBrush}"
-                                                             Stroke="#A87F2A" StrokeThickness="1">
+                                                             Stroke="#B98A2E" StrokeThickness="1">
                                                         <Ellipse.Effect>
-                                                            <DropShadowEffect BlurRadius="8" ShadowDepth="2" Opacity="0.4" Color="#120D0A"/>
+                                                            <DropShadowEffect BlurRadius="8" ShadowDepth="2" Opacity="0.4" Color="#050505"/>
                                                         </Ellipse.Effect>
                                                     </Ellipse>
-                                                    <Ellipse Width="8" Height="8" Fill="#2B241D" Opacity="0.35"
+                                                    <Ellipse Width="8" Height="8" Fill="#101012" Opacity="0.35"
                                                              HorizontalAlignment="Center" VerticalAlignment="Center"
                                                              IsHitTestVisible="False"/>
                                                 </Grid>
                                                 <ControlTemplate.Triggers>
                                                     <Trigger Property="IsMouseOver" Value="True">
-                                                        <Setter TargetName="Knob" Property="Stroke" Value="#F7F0E4"/>
+                                                        <Setter TargetName="Knob" Property="Stroke" Value="#F5F5F2"/>
                                                     </Trigger>
                                                     <Trigger Property="IsDragging" Value="True">
-                                                        <Setter TargetName="Knob" Property="Stroke" Value="#F7F0E4"/>
+                                                        <Setter TargetName="Knob" Property="Stroke" Value="#F5F5F2"/>
                                                         <Setter TargetName="Knob" Property="StrokeThickness" Value="2"/>
                                                     </Trigger>
                                                 </ControlTemplate.Triggers>
@@ -810,13 +836,13 @@
                                     <Thumb x:Name="Thumb" MinHeight="34">
                                         <Thumb.Template>
                                             <ControlTemplate TargetType="Thumb">
-                                                <Border x:Name="Bd" Background="#6E5C48" CornerRadius="6" Margin="1"/>
+                                                <Border x:Name="Bd" Background="#3D3D42" CornerRadius="6" Margin="1"/>
                                                 <ControlTemplate.Triggers>
                                                     <Trigger Property="IsMouseOver" Value="True">
-                                                        <Setter TargetName="Bd" Property="Background" Value="#A08E76"/>
+                                                        <Setter TargetName="Bd" Property="Background" Value="#8A8A90"/>
                                                     </Trigger>
                                                     <Trigger Property="IsDragging" Value="True">
-                                                        <Setter TargetName="Bd" Property="Background" Value="#E3B04B"/>
+                                                        <Setter TargetName="Bd" Property="Background" Value="#F4C86B"/>
                                                     </Trigger>
                                                 </ControlTemplate.Triggers>
                                             </ControlTemplate>
@@ -856,9 +882,9 @@
 
         <!-- Værktøjstip i samme sprog -->
         <Style TargetType="ToolTip">
-            <Setter Property="Background" Value="#382F29"/>
-            <Setter Property="Foreground" Value="#F7F0E4"/>
-            <Setter Property="BorderBrush" Value="#6E5C48"/>
+            <Setter Property="Background" Value="#1C1C1F"/>
+            <Setter Property="Foreground" Value="#F5F5F2"/>
+            <Setter Property="BorderBrush" Value="#3D3D42"/>
             <Setter Property="BorderThickness" Value="1"/>
             <Setter Property="FontFamily" Value="{StaticResource TextFont}"/>
             <Setter Property="FontSize" Value="12"/>
@@ -871,9 +897,60 @@
                                 BorderThickness="{TemplateBinding BorderThickness}"
                                 CornerRadius="10" Padding="{TemplateBinding Padding}">
                             <Border.Effect>
-                                <DropShadowEffect BlurRadius="16" ShadowDepth="4" Opacity="0.4" Color="#120D0A"/>
+                                <DropShadowEffect BlurRadius="16" ShadowDepth="4" Opacity="0.4" Color="#050505"/>
                             </Border.Effect>
                             <ContentPresenter/>
+                        </Border>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Segmentknap til OVERSIGT/LISTE og vinduesnavigation i guiden -->
+        <Style x:Key="SegmentButton" TargetType="Button" BasedOn="{StaticResource ConsoleButton}">
+            <Setter Property="Padding" Value="14,8"/>
+            <Setter Property="FontSize" Value="12.5"/>
+        </Style>
+        <Style x:Key="SegmentButtonActive" TargetType="Button" BasedOn="{StaticResource SegmentButton}">
+            <Setter Property="Background" Value="{StaticResource AuroraGradientBrush}"/>
+            <Setter Property="Foreground" Value="#FFFFFF"/>
+            <Setter Property="BorderBrush" Value="#E8C476"/>
+            <Setter Property="FontWeight" Value="Bold"/>
+        </Style>
+
+        <!-- LIVE-badge på igangværende programmer -->
+        <Style x:Key="LiveBadge" TargetType="Border">
+            <Setter Property="Background" Value="{StaticResource LiveGradientBrush}"/>
+            <Setter Property="CornerRadius" Value="999"/>
+            <Setter Property="Padding" Value="8,2"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+            <Setter Property="Effect">
+                <Setter.Value>
+                    <DropShadowEffect BlurRadius="10" ShadowDepth="0" Opacity="0.55" Color="#FF5C6C"/>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="LiveBadgeText" TargetType="TextBlock">
+            <Setter Property="Foreground" Value="#FFFFFF"/>
+            <Setter Property="FontFamily" Value="{StaticResource TextFont}"/>
+            <Setter Property="FontSize" Value="10"/>
+            <Setter Property="FontWeight" Value="Bold"/>
+        </Style>
+
+        <!-- Fremdrift på igangværende programmer: guld/sølv-gradient -->
+        <Style TargetType="ProgressBar">
+            <Setter Property="Height" Value="6"/>
+            <Setter Property="Background" Value="#101012"/>
+            <Setter Property="Foreground" Value="{StaticResource AuroraGradientBrush}"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ProgressBar">
+                        <Border Background="{TemplateBinding Background}" CornerRadius="3">
+                            <Grid x:Name="PART_Track">
+                                <Border x:Name="PART_Indicator" HorizontalAlignment="Left"
+                                        Background="{TemplateBinding Foreground}" CornerRadius="3"/>
+                            </Grid>
                         </Border>
                     </ControlTemplate>
                 </Setter.Value>

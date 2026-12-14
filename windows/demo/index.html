@@ -3,164 +3,197 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Stuekonsol — Philips Control · Demo</title>
+<title>Stuekontrol — Philips OLED · Demo</title>
 <style>
-  /* ===== STUEKONSOL PREMIUM — samme visuelle sprog som WPF-appen:
-     koral/guld/salvie på varm koksgrå, bløde gradienter, afrundede kort,
-     subtile skygger og tydelige hover-/tryk-/fokus-tilstande ===== */
+  /* ===== STUEKONTROL (sort/grå) — samme identitet som WPF-appen:
+     dyb sort til mørkegrå, dæmpet guld + varm sølv som accent,
+     koral LIVE-accent, is-hvid tekst, glasagtige paneler med stor radius ===== */
   :root {
-    --ink:#2B241D; --text:#F7F0E4; --muted:#C2B3A0; --dim:#A08E76;
-    --gold:#E3B04B; --gold-dark:#A87F2A; --coral:#F08066; --sage:#A9BE94;
-    --red:#E06A52; --blue:#8FB0C7; --line:#5A4C3C; --line-soft:#4E4236;
-    --panel:linear-gradient(180deg,#473D34,#382F29);
-    --btn:linear-gradient(180deg,#55483B,#41372E);
-    --gold-grad:linear-gradient(180deg,#F2C463,#E3B04B 55%,#C29434);
-    --coral-grad:linear-gradient(180deg,#F58A6E,#E8705A 55%,#C95A48);
-    --sage-grad:linear-gradient(180deg,#BCCDA9,#9CAF88 55%,#7E9470);
-    --shadow:0 18px 40px rgba(18,13,10,.32), inset 0 1px 0 rgba(255,243,220,.07);
-    --shadow-btn:0 6px 16px rgba(18,13,10,.3), inset 0 1px 0 rgba(255,243,220,.1);
+    --ink:#0A0A0B; --ink2:#141416; --text:#F5F5F2; --muted:#AAAAAF; --dim:#8A8A90;
+    --teal:#E8C476; --violet:#B8B4AC; --coral:#FF7A66; --gold:#F4C86B;
+    --red:#FF7A66; --online:#22E06C; --offline:#FF3B30; --blue:#C9C9C4; --line:rgba(184,180,172,.28); --line-soft:rgba(138,138,144,.22);
+    --panel:linear-gradient(160deg,rgba(32,32,35,.88),rgba(20,20,22,.92));
+    --btn:linear-gradient(160deg,rgba(42,42,46,.9),rgba(28,28,31,.94));
+    --aurora-grad:linear-gradient(92deg,var(--teal),var(--violet));
+    --gold-grad:linear-gradient(160deg,#F9D98C,#F4C86B 55%,#D9A94E);
+    --coral-grad:linear-gradient(160deg,#FF9A86,#FF7A66 55%,#E85A48);
+    --shadow:0 20px 44px rgba(5,5,5,.5), inset 0 1px 0 rgba(245,245,242,.09);
+    --shadow-btn:0 8px 20px rgba(5,5,5,.42), inset 0 1px 0 rgba(245,245,242,.12);
+    --glow-teal:0 0 18px rgba(232,196,118,.35); --glow-violet:0 0 22px rgba(184,180,172,.4);
   }
   * { box-sizing:border-box; }
-  html { scrollbar-color:#6E5C48 #241F1B; }
+  html { scrollbar-color:#3A3A3F #0A0A0B; }
   body { margin:0; color:var(--text); min-height:100vh;
     font-family:"Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;
     background:
-      radial-gradient(900px 480px at 12% -8%, rgba(232,112,90,.14), transparent 60%),
-      radial-gradient(1000px 520px at 88% -10%, rgba(227,176,75,.16), transparent 60%),
-      radial-gradient(900px 600px at 50% 115%, rgba(156,175,136,.1), transparent 60%),
-      linear-gradient(135deg,#231E1A,#2E2822 45%,#39312A);
+      radial-gradient(950px 520px at 8% -10%, rgba(232,196,118,.17), transparent 62%),
+      radial-gradient(1050px 560px at 92% -12%, rgba(184,180,172,.22), transparent 62%),
+      radial-gradient(900px 620px at 50% 118%, rgba(255,122,102,.09), transparent 62%),
+      linear-gradient(150deg,#0A0A0B,#141416 48%,#1B1B1E);
     background-attachment:fixed; }
-  ::selection { background:var(--gold); color:var(--ink); }
+  ::selection { background:var(--teal); color:var(--ink); }
   ::-webkit-scrollbar { width:12px; height:12px; }
   ::-webkit-scrollbar-track { background:transparent; }
-  ::-webkit-scrollbar-thumb { background:#6E5C48; border-radius:8px; border:3px solid transparent; background-clip:padding-box; }
-  ::-webkit-scrollbar-thumb:hover { background:#A08E76; background-clip:padding-box; }
-  .console { max-width:1280px; margin:0 auto; padding:20px 18px 10px; }
+  ::-webkit-scrollbar-thumb { background:#3A3A3F; border-radius:8px; border:3px solid transparent; background-clip:padding-box; }
+  ::-webkit-scrollbar-thumb:hover { background:#5C5C62; background-clip:padding-box; }
+  .console { max-width:1440px; margin:0 auto; padding:20px 18px 10px; }
 
-  /* ---------- Header ---------- */
+  /* ---------- Header / wordmark ---------- */
   header { display:flex; justify-content:space-between; align-items:center; gap:16px; flex-wrap:wrap; padding:2px 2px 14px; }
+  .brand { display:flex; align-items:center; gap:16px; }
+  .brand-mark { width:56px; height:56px; border-radius:16px; flex:none;
+    background:linear-gradient(135deg,#FFFFFF,#F4C86B 48%,#E8C476 72%,#B8B4AC);
+    color:#101012; font-size:31px; font-weight:800; display:flex; align-items:center; justify-content:center;
+    box-shadow:0 0 26px rgba(232,196,118,.5), var(--shadow-btn); }
   header h1 { font-family:"Segoe UI Variable Display","Segoe UI",sans-serif;
-    font-size:34px; margin:0; color:var(--text); font-weight:700; letter-spacing:-.5px; }
-  header .sub { color:var(--gold); font-size:11px; margin-top:3px; letter-spacing:1.2px; font-weight:600; }
-  .demo-badge { display:inline-block; background:var(--coral-grad); color:#fff; font-size:10px; font-weight:700;
+    font-size:44px; margin:0; font-weight:800; font-style:italic; letter-spacing:1px; line-height:1;
+    color:#fff; text-shadow:0 0 22px rgba(232,196,118,.35); }
+  header h1 .brand-gold { background:linear-gradient(92deg,#F9D98C,#E8C476 55%,#B8B4AC);
+    -webkit-background-clip:text; background-clip:text; -webkit-text-fill-color:transparent; color:var(--teal); }
+  header .sub { color:var(--teal); font-size:11px; margin-top:6px; letter-spacing:3.2px; font-weight:700; }
+  .demo-badge { display:inline-block; background:var(--aurora-grad); color:var(--ink); font-size:10px; font-weight:800;
     padding:3px 9px; border-radius:999px; margin-left:12px; vertical-align:middle; letter-spacing:1.2px;
-    box-shadow:var(--shadow-btn); }
+    -webkit-text-fill-color:var(--ink); box-shadow:var(--glow-teal); }
   .online { text-align:right; font-size:11px; color:var(--dim); }
-  .status-pill { display:inline-flex; align-items:center; gap:8px; background:rgba(51,41,31,.85);
-    border:1px solid #6E5C48; border-radius:999px; padding:7px 14px; box-shadow:var(--shadow-btn); }
-  .online .dot { display:inline-block; width:10px; height:10px; border-radius:50%; background:var(--sage);
-    box-shadow:0 0 0 3px rgba(255,243,220,.12), 0 0 12px rgba(227,176,75,.45); }
-  .online .on, .online .off { font-weight:700; font-size:13.5px; letter-spacing:.6px; }
-  .online .on { color:var(--sage); } .online .off { color:var(--red); }
+  .status-pill { display:inline-flex; align-items:center; gap:8px; background:rgba(20,20,22,.82);
+    border:1px solid var(--line); border-radius:999px; padding:7px 14px; box-shadow:var(--shadow-btn); backdrop-filter:blur(8px); }
+  .online .dot, .status-dot { display:inline-block; width:12px; height:12px; border-radius:50%; background:var(--online);
+    box-shadow:0 0 0 3px rgba(34,224,108,.18), 0 0 16px rgba(34,224,108,.8); }
+  .online .on, .online .off { font-weight:800; font-size:13.5px; letter-spacing:.6px; }
+  .online .on { color:var(--online); } .online .off { color:var(--offline); }
+  .hero-status { display:inline-flex; align-items:center; gap:7px; font-weight:800; font-size:12.5px; letter-spacing:.6px; margin-right:10px; }
+  .hero-status .status-dot { width:11px; height:11px; }
+  .mini-status { display:flex; align-items:center; justify-content:center; gap:7px; margin-top:10px;
+    font-weight:800; font-size:12.5px; letter-spacing:.6px; }
+  .mini-status .status-dot { width:11px; height:11px; }
   .online .meta { margin-top:7px; padding-right:4px; }
+  .head-actions { display:inline-flex; gap:8px; margin-right:10px; vertical-align:middle; }
+  .head-actions button { padding:8px 16px; border-radius:999px; font-size:12.5px; letter-spacing:.8px; }
 
   /* ---------- Forbindelseslinje ---------- */
   .bar { display:flex; align-items:center; gap:9px; background:var(--panel); border:1px solid var(--line);
-    border-radius:18px; padding:12px 14px; flex-wrap:wrap; box-shadow:var(--shadow); }
+    border-radius:22px; padding:12px 14px; flex-wrap:wrap; box-shadow:var(--shadow); backdrop-filter:blur(10px); }
   .bar label, .lbl { color:var(--dim); font-weight:700; font-size:11.5px; letter-spacing:.8px; }
   .bar .spacer, .spacer { flex:1; }
-  .found-tv { color:var(--gold); font-size:12.5px; font-weight:700; white-space:nowrap;
-    border:1px solid rgba(227,176,75,.4); background:rgba(227,176,75,.08);
+  .found-tv { color:var(--offline); font-size:12.5px; font-weight:700; white-space:nowrap;
+    border:1px solid rgba(255,59,48,.55); background:rgba(255,59,48,.08);
     padding:7px 12px; border-radius:999px; }
-  input[type=text], input[type=password] { background:#221D19; color:var(--text); border:1px solid var(--line);
-    border-radius:12px; font-family:inherit; font-size:14px; padding:10px 12px; outline:none;
-    box-shadow:inset 0 2px 6px rgba(0,0,0,.35); transition:border-color .15s, box-shadow .15s; }
-  input[type=text]:hover, input[type=password]:hover { border-color:#7D6A52; }
-  input[type=text]:focus, input[type=password]:focus { border-color:var(--gold);
-    box-shadow:inset 0 2px 6px rgba(0,0,0,.35), 0 0 0 3px rgba(227,176,75,.25); }
-  input.target { color:var(--sage); font-weight:600; width:190px; max-width:100%; }
-  input[type=checkbox] { width:17px; height:17px; accent-color:var(--gold); cursor:pointer; }
+  .found-tv.found { color:var(--online); border-color:rgba(34,224,108,.55); background:rgba(34,224,108,.08); }
+  input[type=text], input[type=password] { background:rgba(10,10,11,.85); color:var(--text); border:1px solid var(--line);
+    border-radius:14px; font-family:inherit; font-size:14px; padding:10px 12px; outline:none;
+    box-shadow:inset 0 2px 8px rgba(0,0,0,.5); transition:border-color .15s, box-shadow .15s; }
+  input[type=text]:hover, input[type=password]:hover { border-color:rgba(184,180,172,.55); }
+  input[type=text]:focus, input[type=password]:focus { border-color:var(--teal);
+    box-shadow:inset 0 2px 8px rgba(0,0,0,.5), 0 0 0 3px rgba(232,196,118,.28); }
+  input.target { color:var(--teal); font-weight:600; width:190px; max-width:100%; }
+  input[type=checkbox] { width:17px; height:17px; accent-color:var(--teal); cursor:pointer; }
 
   /* ---------- Knapper ---------- */
-  button { background:var(--btn); color:var(--gold); border:1px solid #6E5C48; border-radius:12px;
+  button { background:var(--btn); color:var(--text); border:1px solid rgba(184,180,172,.4); border-radius:14px;
     font-family:inherit; font-size:14px; font-weight:600; padding:10px 14px; cursor:pointer;
     box-shadow:var(--shadow-btn);
     transition:transform .14s ease, filter .14s ease, border-color .14s ease, box-shadow .14s ease; }
-  button:hover { filter:brightness(1.1); border-color:#8A7357; transform:translateY(-1px); }
+  button:hover { filter:brightness(1.16); border-color:var(--teal); transform:translateY(-1px); box-shadow:var(--shadow-btn), var(--glow-teal); }
   button:active { transform:translateY(1px) scale(.99); filter:brightness(.96); }
-  button:focus-visible, input:focus-visible { outline:2px solid var(--gold); outline-offset:2px; }
-  button:disabled { opacity:.38; cursor:default; transform:none; filter:none; }
-  button.green { color:var(--sage); } button.pink { color:var(--coral); } button.red { color:var(--red); }
+  button:focus-visible, input:focus-visible { outline:2px solid var(--teal); outline-offset:2px; }
+  button:disabled { opacity:.38; cursor:default; transform:none; filter:none; box-shadow:none; }
+  button.green { color:var(--teal); } button.pink { color:#D8D4CC; } button.red { color:var(--coral); }
   button.yellow { color:var(--gold); } button.blue { color:var(--blue); } button.white { color:var(--text); }
-  button.rocker { font-size:18px; padding:18px 12px; width:100%; border-radius:16px; }
-  /* Primære handlinger: fyldt guld/salvie med mørk tekst (som i appen) */
-  #connectBtn, #pairStart, #pairTabBtn { background:var(--gold-grad); color:var(--ink);
-    border-color:var(--gold-dark); font-weight:700; }
-  #pairConfirm, #installApk { background:var(--sage-grad); color:#26301F;
-    border-color:#6E8460; font-weight:700; }
+  button.rocker { font-size:19px; padding:20px 12px; width:100%; border-radius:20px; }
+  /* Primære handlinger: guld/sølv-gradient med mørk tekst; bekræft i guld */
+  #connectBtn, #pairStart, #pairTabBtn { background:var(--aurora-grad); color:var(--ink);
+    border-color:transparent; font-weight:800; box-shadow:var(--shadow-btn), var(--glow-violet); }
+  #pairConfirm, #installApk { background:linear-gradient(160deg,#F2DCA8,#E8C476 55%,#C99A3A); color:var(--ink);
+    border-color:transparent; font-weight:800; }
 
-  /* ---------- TV'et som hovedperson ---------- */
+  /* ---------- TV'et som hovedperson med diskret glød ---------- */
   .tv-stage { position:relative; margin:14px 0 10px; padding:16px 20px 10px; }
-  .tv-stage::before { content:""; position:absolute; inset:-14px -18px -6px; border-radius:52px;
+  .tv-stage::before { content:""; position:absolute; inset:-18px -22px -6px; border-radius:56px;
     pointer-events:none;
-    background:radial-gradient(ellipse at center, rgba(227,176,75,.2) 0%, rgba(232,112,90,.08) 55%, transparent 72%); }
-  .tv-glow { position:absolute; inset:-16px -20px -8px; border-radius:52px; pointer-events:none;
-    filter:blur(22px) saturate(1.25); opacity:.95; transition:background .6s ease; }
-  .tv-screen { position:relative; border:2px solid transparent; border-radius:22px;
-    background:linear-gradient(180deg,#2C251F,#171310) padding-box,
-               linear-gradient(135deg,#8A7357,#4E4236 55%,#6E5C48) border-box;
+    background:
+      radial-gradient(ellipse 60% 90% at 22% 50%, rgba(232,196,118,.26), transparent 70%),
+      radial-gradient(ellipse 60% 90% at 80% 50%, rgba(184,180,172,.3), transparent 70%); }
+  .tv-glow { position:absolute; inset:-16px -20px -8px; border-radius:56px; pointer-events:none;
+    filter:blur(24px) saturate(1.3); opacity:.95; transition:background .6s ease; }
+  .tv-screen { position:relative; border:2px solid transparent; border-radius:26px;
+    background:linear-gradient(160deg,#1E1E20,#0F0F10) padding-box,
+               linear-gradient(120deg,var(--teal),var(--violet) 60%,var(--gold)) border-box;
     padding:20px 24px; display:flex; align-items:center; gap:20px;
-    box-shadow:0 24px 48px rgba(18,13,10,.45), inset 0 1px 0 rgba(255,243,220,.08); }
+    box-shadow:0 26px 52px rgba(5,5,5,.55), inset 0 1px 0 rgba(245,245,242,.1), var(--glow-violet); }
   .tv-preset { font-family:"Segoe UI Variable Display","Segoe UI",sans-serif;
-    color:var(--gold); font-weight:700; font-size:44px; white-space:nowrap; letter-spacing:-.5px; }
+    font-weight:800; font-size:44px; white-space:nowrap; letter-spacing:-.5px;
+    background:var(--aurora-grad); -webkit-background-clip:text; background-clip:text;
+    -webkit-text-fill-color:transparent; color:var(--teal); }
   .tv-name { font-family:"Segoe UI Variable Display","Segoe UI",sans-serif;
     color:var(--text); font-size:26px; font-weight:600; flex:1; min-width:0; }
   .tv-info { color:var(--muted); font-size:12.5px; text-align:right; white-space:nowrap;
-    border:1px solid rgba(227,176,75,.2); background:rgba(255,243,220,.08);
+    border:1px solid rgba(232,196,118,.3); background:rgba(232,196,118,.07);
     padding:7px 14px; border-radius:999px; }
   .channel-strip { position:relative; display:flex; align-items:center; gap:14px; background:var(--panel);
-    border:1px solid var(--line); border-radius:18px; padding:10px 14px; margin-top:10px; box-shadow:var(--shadow); }
+    border:1px solid var(--line); border-radius:22px; padding:10px 14px; margin-top:10px; box-shadow:var(--shadow); backdrop-filter:blur(10px); }
   .channel-strip .now { font-size:13.5px; font-weight:600; white-space:nowrap; }
   .chips { display:flex; gap:7px; overflow-x:auto; flex:1; padding:3px 2px; }
   .chips button { font-size:12px; padding:7px 12px; white-space:nowrap; border-radius:999px; }
-  .chips button.current { background:var(--gold-grad); color:var(--ink); border-color:var(--gold-dark); font-weight:700; }
+  .chips button.current { background:var(--aurora-grad); color:var(--ink); border-color:transparent; font-weight:800; box-shadow:var(--glow-teal); }
 
   /* ---------- Faner som piller ---------- */
   .tabs { display:flex; gap:8px; margin:14px 0 0; flex-wrap:wrap; }
-  .tabs button { background:#382F29; color:var(--muted); border:1px solid var(--line);
+  .tabs button { background:rgba(20,20,22,.82); color:var(--muted); border:1px solid var(--line);
     border-radius:999px; padding:11px 22px; font-size:13.5px; }
-  .tabs button.active { background:var(--gold-grad); color:var(--ink); border-color:var(--gold-dark); font-weight:700; }
+  .tabs button.active { background:var(--aurora-grad); color:var(--ink); border-color:transparent; font-weight:800; box-shadow:var(--glow-violet); }
   .tab { display:none; }
   .tab.active { display:block; animation:tabIn .22s ease; }
   @keyframes tabIn { from { opacity:0; transform:translateY(4px); } to { opacity:1; transform:none; } }
 
   /* ---------- Paneler og typografi ---------- */
-  .panel { background:var(--panel); border:1px solid var(--line); border-radius:18px; padding:18px; box-shadow:var(--shadow); }
+  .panel { background:var(--panel); border:1px solid var(--line); border-radius:24px; padding:18px; box-shadow:var(--shadow); backdrop-filter:blur(10px); }
   .ptitle { font-family:"Segoe UI Variable Display","Segoe UI",sans-serif;
-    color:var(--gold); font-weight:700; font-size:13px; letter-spacing:.6px; }
+    color:var(--teal); font-weight:800; font-size:13px; letter-spacing:.8px; }
   .psub { color:var(--muted); font-size:12px; margin-top:3px; line-height:1.45; }
   .hint { color:var(--dim); font-size:10.5px; text-align:center; margin-top:9px; letter-spacing:.6px; }
   .note { font-size:12.5px; color:var(--muted); line-height:1.6; }
 
+  /* ---------- LIVE-badge og fremdrift (live-guidens højdepunkt) ---------- */
+  .live-badge { display:inline-flex; align-items:center; gap:5px; background:var(--coral-grad); color:#fff;
+    font-size:10px; font-weight:800; letter-spacing:1px; padding:2px 8px; border-radius:999px;
+    vertical-align:middle; box-shadow:0 0 14px rgba(255,122,102,.55); white-space:nowrap; }
+  .live-badge::before { content:""; width:6px; height:6px; border-radius:50%; background:#fff;
+    animation:livePulse 1.6s ease-in-out infinite; }
+  @keyframes livePulse { 0%,100% { opacity:1; transform:scale(1); } 50% { opacity:.35; transform:scale(.7); } }
+  .live-badge.live-sm { font-size:9px; padding:1px 6px; letter-spacing:.6px; }
+  .prog { height:6px; background:rgba(10,10,11,.85); border:1px solid var(--line-soft); border-radius:4px; margin-top:6px; overflow:hidden; }
+  .prog i { display:block; height:100%; border-radius:4px; background:var(--aurora-grad);
+    box-shadow:0 0 10px rgba(232,196,118,.6); }
+
   /* ---------- Den runde fjernbetjening ---------- */
-  .remote { background:linear-gradient(180deg,#4C4136,#352D27); border:1px solid var(--line);
-    border-radius:56px; padding:24px; display:grid; grid-template-columns:196px 1fr 196px; gap:18px;
-    margin-top:12px; box-shadow:var(--shadow); }
+  .remote { background:linear-gradient(160deg,rgba(32,32,35,.92),rgba(20,20,22,.95)); border:1px solid var(--line);
+    border-radius:56px; padding:28px; display:grid; grid-template-columns:232px 1fr 232px; gap:24px;
+    margin-top:12px; box-shadow:var(--shadow); backdrop-filter:blur(10px); }
   .stack { display:flex; flex-direction:column; gap:8px; }
   .stack .grow { flex:1; display:flex; }
   .stack .grow button { flex:1; }
-  .voldisp { color:var(--sage); font-weight:700; font-size:28px; text-align:center; margin-top:12px; }
+  .voldisp { color:var(--teal); font-weight:800; font-size:28px; text-align:center; margin-top:12px; text-shadow:0 0 16px rgba(232,196,118,.45); }
   input[type=range] { -webkit-appearance:none; appearance:none; width:100%; height:6px; border-radius:3px;
-    background:linear-gradient(90deg,var(--gold),#4E4236); margin:12px 0 4px; cursor:pointer; }
+    background:linear-gradient(90deg,var(--teal),var(--violet),#2F2F31); margin:12px 0 4px; cursor:pointer; }
   input[type=range]::-webkit-slider-thumb { -webkit-appearance:none; width:22px; height:22px; border-radius:50%;
-    background:var(--gold-grad); border:1px solid var(--gold-dark); box-shadow:var(--shadow-btn); }
+    background:var(--aurora-grad); border:1px solid rgba(245,245,242,.5); box-shadow:var(--shadow-btn), var(--glow-teal); }
   input[type=range]::-moz-range-thumb { width:22px; height:22px; border-radius:50%;
-    background:var(--gold-grad); border:1px solid var(--gold-dark); box-shadow:var(--shadow-btn); }
+    background:var(--aurora-grad); border:1px solid rgba(245,245,242,.5); box-shadow:var(--shadow-btn), var(--glow-teal); }
   .row5 { display:grid; grid-template-columns:repeat(5,1fr); gap:8px; }
   .row4 { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; }
   .power-row { display:grid; grid-template-columns:auto repeat(2,1fr); gap:8px; align-items:center; }
-  /* Rund D-pad-brønd: pilene står frit, OK i midten dækker dem ikke */
-  .dpad { position:relative; display:grid; grid-template-columns:repeat(3,76px); grid-template-rows:repeat(3,76px);
+  .dpad { position:relative; display:grid; grid-template-columns:repeat(3,86px); grid-template-rows:repeat(3,86px);
     gap:10px; justify-content:center; place-items:center; margin:16px auto; width:fit-content; }
-  .dpad::before { content:""; position:absolute; left:50%; top:50%; width:316px; height:316px;
+  .dpad::before { content:""; position:absolute; left:50%; top:50%; width:356px; height:356px;
     transform:translate(-50%,-50%); border-radius:50%; pointer-events:none;
-    background:radial-gradient(circle at 50% 38%,#2C251F,#171310 78%);
-    border:1px solid var(--line); box-shadow:inset 0 10px 28px rgba(0,0,0,.5), 0 14px 30px rgba(18,13,10,.35); }
+    background:radial-gradient(circle at 50% 38%,#202023,#0F0F10 78%);
+    border:1px solid var(--line); box-shadow:inset 0 10px 28px rgba(0,0,0,.55), 0 14px 30px rgba(5,5,5,.45), var(--glow-violet); }
   .dpad button { position:relative; z-index:1; font-size:22px; }
-  button.round { border-radius:50%; width:68px; height:68px; padding:0; font-size:20px; }
-  button.round.power { background:var(--coral-grad); color:#fff; border-color:#A84A38; width:68px; height:68px; font-size:26px; }
-  button.round.ok { background:var(--gold-grad); color:var(--ink); border-color:var(--gold-dark);
-    width:76px; height:76px; font-size:20px; font-weight:700; }
+  button.round { border-radius:50%; width:76px; height:76px; padding:0; font-size:20px; }
+  button.round.power { background:var(--coral-grad); color:#fff; border-color:transparent; width:68px; height:68px; font-size:26px;
+    box-shadow:var(--shadow-btn), 0 0 20px rgba(255,122,102,.5); }
+  button.round.ok { background:var(--aurora-grad); color:var(--ink); border-color:transparent;
+    width:86px; height:86px; font-size:20px; font-weight:800; box-shadow:var(--shadow-btn), var(--glow-teal); }
   .transport { display:flex; gap:12px; justify-content:center; align-items:center; margin-top:18px; flex-wrap:wrap; }
   .transport button { border-radius:50%; width:52px; height:52px; padding:0; font-size:18px; }
   .transport button.play { width:72px; height:72px; font-size:20px; }
@@ -170,187 +203,238 @@
 
   /* ---------- Apps ---------- */
   .appgrid { display:grid; grid-template-columns:repeat(4,1fr); gap:10px; margin-top:14px; }
-  .appgrid button { height:68px; font-size:15px; border-radius:16px; }
-  .appgrid button:hover { border-color:var(--gold); }
+  .appgrid button { height:68px; font-size:15px; border-radius:20px; }
+  .appgrid button:hover { border-color:var(--violet); box-shadow:var(--shadow-btn), var(--glow-violet); }
   .searchrow { display:flex; align-items:center; gap:9px; flex-wrap:wrap; }
   .searchrow input { flex:0 1 260px; }
 
   /* ---------- Kanaler som kort-rækker ---------- */
   table { width:100%; border-collapse:separate; border-spacing:0 6px; margin-top:8px; font-size:14px; }
-  thead th { color:var(--gold); text-align:left; font-size:11.5px; letter-spacing:.8px; padding:4px 14px; }
-  tbody td { padding:13px 14px; background:linear-gradient(180deg,#453A31,#3A322B);
+  thead th { color:var(--teal); text-align:left; font-size:11.5px; letter-spacing:.8px; padding:4px 14px; }
+  tbody td { padding:13px 14px; background:linear-gradient(160deg,rgba(40,40,44,.85),rgba(26,26,29,.9));
     border-top:1px solid var(--line-soft); border-bottom:1px solid var(--line-soft); }
-  tbody td:first-child { border-left:1px solid var(--line-soft); border-radius:14px 0 0 14px; }
-  tbody td:last-child { border-right:1px solid var(--line-soft); border-radius:0 14px 14px 0; }
+  tbody td:first-child { border-left:1px solid var(--line-soft); border-radius:16px 0 0 16px; }
+  tbody td:last-child { border-right:1px solid var(--line-soft); border-radius:0 16px 16px 0; }
   tr.chrow { cursor:pointer; }
-  tr.chrow:hover td { filter:brightness(1.12); }
-  tr.chrow.current td { background:var(--gold-grad); color:var(--ink); font-weight:600; border-color:var(--gold-dark); }
+  tr.chrow:hover td { filter:brightness(1.22); }
+  tr.chrow.current td { background:var(--aurora-grad); color:var(--ink); font-weight:700; border-color:transparent; }
   .star { background:none; border:none; box-shadow:none; color:var(--dim); font-size:19px; padding:2px 6px; }
-  .star:hover { transform:scale(1.18); filter:none; }
-  .star.on { color:var(--gold); }
-  tr.chrow.current .star.on { color:var(--ink); }
+  .star:hover { transform:scale(1.18); filter:none; box-shadow:none; }
+  .star.on { color:var(--gold); text-shadow:0 0 12px rgba(244,200,107,.7); }
+  tr.chrow.current .star.on { color:var(--ink); text-shadow:none; }
   .favcheck { display:flex; align-items:center; gap:7px; color:var(--muted); font-size:12.5px; white-space:nowrap; cursor:pointer; }
 
   /* ---------- Ambilight ---------- */
   .ambi { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-top:12px; }
   .profgrid { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin:8px 0; }
-  .profgrid button, .powerrow button { height:58px; border-radius:14px; }
+  .profgrid button, .powerrow button { height:58px; border-radius:18px; }
   .powerrow { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
   .tele { font-weight:700; margin-bottom:14px; }
   .tele .k { margin-right:10px; }
 
   /* ---------- Dialoger og statuslinje ---------- */
-  .dialog-back { position:fixed; inset:0; background:rgba(24,19,16,.68); backdrop-filter:blur(6px);
+  .dialog-back { position:fixed; inset:0; background:rgba(8,8,9,.72); backdrop-filter:blur(8px);
     display:none; align-items:center; justify-content:center; z-index:10; padding:16px; }
   .dialog-back.show { display:flex; }
-  .dialog { background:var(--panel); border:1px solid #6E5C48; border-radius:20px; padding:22px;
+  .dialog { background:var(--panel); border:1px solid var(--line); border-radius:26px; padding:22px;
     width:430px; max-width:94vw; max-height:92vh; overflow-y:auto;
-    box-shadow:0 28px 64px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,243,220,.08);
+    box-shadow:0 30px 68px rgba(0,0,0,.6), inset 0 1px 0 rgba(245,245,242,.1), var(--glow-violet);
     animation:tabIn .2s ease; }
   .dialog h3 { font-family:"Segoe UI Variable Display","Segoe UI",sans-serif;
-    margin:0 0 5px; color:var(--gold); font-size:17px; }
-  progress { width:100%; height:14px; accent-color:var(--gold); }
+    margin:0 0 5px; color:var(--teal); font-size:17px; }
+  progress { width:100%; height:14px; accent-color:var(--teal); }
   footer { display:flex; justify-content:space-between; align-items:center; gap:16px; flex-wrap:wrap;
     margin-top:12px; padding:11px 18px; font-size:12.5px; background:var(--panel);
-    border:1px solid var(--line); border-radius:999px; box-shadow:var(--shadow); }
-  #log { color:var(--gold); }
+    border:1px solid var(--line); border-radius:999px; box-shadow:var(--shadow); backdrop-filter:blur(10px); }
+  #log { color:var(--muted); }
   footer .foot { color:var(--dim); font-size:11px; white-space:nowrap; }
 
-  /* ---------- TV-Guide: liste ---------- */
+  /* ---------- TV-Guide: liste (nu/næste med LIVE) ---------- */
   .guide-meta { display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin-top:12px; }
   .guide-meta .src { color:var(--muted); font-size:12.5px; }
   .guide-row { display:grid; grid-template-columns:56px 160px 1fr 1fr 92px; gap:12px; align-items:center;
-    padding:12px 14px; margin-top:6px; cursor:pointer; border-radius:14px;
-    background:linear-gradient(180deg,#453A31,#3A322B); border:1px solid var(--line-soft);
-    transition:filter .14s ease, border-color .14s ease; }
-  .guide-row:hover { filter:brightness(1.12); border-color:#6E5C48; }
-  .guide-row.current { background:var(--gold-grad); color:var(--ink); border-color:var(--gold-dark); }
-  .guide-row.current .g-label, .guide-row.current .g-preset, .guide-row.current .g-name { color:var(--ink); }
-  .g-preset { font-weight:700; color:var(--gold); font-size:13px; }
+    padding:12px 14px; margin-top:6px; cursor:pointer; border-radius:18px;
+    background:linear-gradient(160deg,rgba(40,40,44,.85),rgba(26,26,29,.9)); border:1px solid var(--line-soft);
+    transition:filter .14s ease, border-color .14s ease, box-shadow .14s ease; }
+  .guide-row:hover { filter:brightness(1.2); border-color:rgba(232,196,118,.5); }
+  .guide-row.current { background:linear-gradient(120deg,rgba(232,196,118,.2),rgba(184,180,172,.24));
+    border-color:var(--teal); box-shadow:var(--glow-teal), inset 0 1px 0 rgba(245,245,242,.12); }
+  .guide-row.current .g-preset, .guide-row.current .g-name { color:var(--text); }
+  .g-preset { font-weight:800; color:var(--teal); font-size:13px; }
   .g-name { font-weight:700; font-size:14px; }
   .g-now, .g-next { font-size:13px; line-height:1.4; min-width:0; }
-  .g-label { font-size:10px; letter-spacing:1.1px; color:var(--sage); font-weight:700; }
-  .g-next .g-label { color:var(--blue); }
-  .prog { height:5px; background:#221D19; border-radius:3px; margin-top:6px; overflow:hidden; }
-  .prog i { display:block; height:100%; border-radius:3px;
-    background:linear-gradient(90deg,var(--sage),var(--gold)); }
-  .guide-row.current .prog { background:rgba(43,36,29,.35); }
-  .guide-row.current .prog i { background:var(--ink); }
+  .g-now { font-weight:600; }
+  .g-next { color:var(--muted); }
+  .g-label { font-size:10px; letter-spacing:1.1px; color:var(--teal); font-weight:800; }
+  .g-next .g-label { color:#D8D4CC; }
   .moreBtn { width:100%; }
 
   /* ---------- Dropdowns, kanal-info, filtre, I aften, påmindelser ---------- */
   .tvbar { position:relative; display:flex; gap:9px; align-items:center; margin-top:10px; flex-wrap:wrap; }
   .dd-wrap { position:relative; }
-  .dd-btn { background:var(--gold-grad); color:var(--ink); border-color:var(--gold-dark);
-    font-weight:700; min-width:230px; max-width:100%; text-align:left; }
+  .dd-btn { background:var(--aurora-grad); color:var(--ink); border-color:transparent;
+    font-weight:800; min-width:230px; max-width:100%; text-align:left; }
   .dd-menu { display:none; position:absolute; top:calc(100% + 8px); left:0; min-width:350px; max-width:92vw;
-    max-height:350px; overflow-y:auto; background:#382F29; border:1px solid #6E5C48; border-radius:16px;
-    box-shadow:0 22px 48px rgba(0,0,0,.55); z-index:60; padding:6px; }
+    max-height:350px; overflow-y:auto; background:linear-gradient(160deg,#232326,#18181A); border:1px solid var(--line); border-radius:20px;
+    box-shadow:0 24px 52px rgba(0,0,0,.6), var(--glow-violet); z-index:60; padding:6px; }
   .dd-menu.show { display:block; animation:tabIn .16s ease; }
-  .dd-item { display:flex; gap:11px; align-items:center; padding:9px 11px; border-radius:10px; cursor:pointer;
+  .dd-item { display:flex; gap:11px; align-items:center; padding:9px 11px; border-radius:12px; cursor:pointer;
     transition:background .12s ease; }
-  .dd-item:hover { background:#4A3F35; }
-  .dd-item.current { background:var(--gold-grad); color:var(--ink); }
+  .dd-item:hover { background:rgba(184,180,172,.18); }
+  .dd-item.current { background:var(--aurora-grad); color:var(--ink); }
   .dd-item.current .dd-now, .dd-item.current .dd-preset { color:var(--ink); }
-  .dd-preset { font-weight:700; color:var(--gold); font-size:12px; white-space:nowrap; min-width:44px; }
+  .dd-preset { font-weight:800; color:var(--teal); font-size:12px; white-space:nowrap; min-width:44px; }
   .dd-main { flex:1; min-width:0; }
   .dd-name { display:block; font-weight:700; font-size:13px; }
   .dd-now { display:block; font-size:11.5px; color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   .dd-star { font-size:17px; color:var(--dim); cursor:pointer; padding:2px 5px; }
   .dd-star.on { color:var(--gold); }
   .dd-item.current .dd-star.on { color:var(--ink); }
-  .chip-cat { display:inline-block; font-size:10px; font-weight:700; letter-spacing:.6px; color:var(--ink);
+  .chip-cat { display:inline-block; font-size:10px; font-weight:800; letter-spacing:.6px; color:var(--ink);
     padding:3px 9px; border-radius:999px; vertical-align:middle; }
   .info-card { position:relative; margin-top:10px; background:var(--panel); border:1px solid var(--line);
-    border-radius:18px; padding:16px 18px; display:grid; grid-template-columns:160px 1fr auto; gap:16px;
-    align-items:center; box-shadow:var(--shadow); }
+    border-radius:24px; padding:16px 18px; display:grid; grid-template-columns:160px 1fr auto; gap:16px;
+    align-items:center; box-shadow:var(--shadow); backdrop-filter:blur(10px); }
   .ci-ch { min-width:0; }
   .ci-preset { font-family:"Segoe UI Variable Display","Segoe UI",sans-serif;
-    color:var(--gold); font-weight:700; font-size:23px; }
+    font-weight:800; font-size:23px;
+    background:var(--aurora-grad); -webkit-background-clip:text; background-clip:text;
+    -webkit-text-fill-color:transparent; color:var(--teal); }
   .ci-name { font-weight:700; font-size:15.5px; margin-top:3px; }
   .info-card .star { font-size:21px; background:none; border:none; box-shadow:none; color:var(--dim);
     cursor:pointer; padding:0; margin-top:5px; }
   .info-card .star.on { color:var(--gold); }
-  .ci-label { font-size:10px; letter-spacing:1.1px; color:var(--sage); font-weight:700; }
+  .ci-label { font-size:10px; letter-spacing:1.1px; color:var(--teal); font-weight:800; display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
   .ci-title { font-size:15.5px; font-weight:700; margin-top:3px; }
   .ci-sub { font-size:12px; color:var(--muted); font-weight:400; }
   .ci-desc { font-size:12.5px; color:var(--muted); line-height:1.55; margin-top:7px; }
-  .ci-next { font-size:12.5px; margin-top:9px; color:var(--text); }
+  .ci-next { font-size:12.5px; margin-top:9px; color:var(--muted); }
   .ci-prog { margin-top:8px; }
   .ci-actions { display:flex; flex-direction:column; gap:8px; }
   .ci-actions button { height:40px; min-width:138px; }
   .guide-controls { position:sticky; top:0; z-index:5; padding:10px 0 12px;
     display:flex; gap:9px; align-items:center; flex-wrap:wrap;
-    background:linear-gradient(180deg,#41372E,#3A322B); border-bottom:1px solid var(--line-soft);
-    border-radius:12px 12px 0 0; }
+    background:linear-gradient(160deg,rgba(32,32,35,.97),rgba(16,24,49,.97)); border-bottom:1px solid var(--line-soft);
+    border-radius:14px 14px 0 0; }
   .guide-controls input[type="text"] { flex:1; min-width:170px; height:40px; }
-  .seg { display:flex; border:1px solid var(--line); border-radius:12px; overflow:hidden; box-shadow:var(--shadow-btn); }
-  .seg button { border:none; border-radius:0; background:#2B241D; color:var(--muted);
+  .seg { display:flex; border:1px solid var(--line); border-radius:14px; overflow:hidden; box-shadow:var(--shadow-btn); }
+  .seg button { border:none; border-radius:0; background:rgba(10,10,11,.85); color:var(--muted);
     height:40px; padding:0 15px; box-shadow:none; }
-  .seg button:hover { transform:none; }
-  .seg button.active { background:var(--gold-grad); color:var(--ink); font-weight:700; }
+  .seg button:hover { transform:none; box-shadow:none; }
+  .seg button.active { background:var(--aurora-grad); color:var(--ink); font-weight:800; }
   #guideCount { font-size:12.5px; color:var(--muted); }
   .pt-strip { display:flex; gap:10px; overflow-x:auto; padding:12px 3px; }
-  .pt-card { min-width:208px; max-width:208px; background:linear-gradient(180deg,#2C251F,#221D19);
-    border:1px solid var(--line-soft); border-radius:16px; padding:13px; cursor:pointer;
+  .pt-card { min-width:208px; max-width:208px; background:linear-gradient(160deg,#232326,#141416);
+    border:1px solid var(--line-soft); border-radius:20px; padding:13px; cursor:pointer;
     box-shadow:var(--shadow-btn);
-    transition:transform .16s ease, border-color .16s ease; }
-  .pt-card:hover { transform:translateY(-3px); border-color:var(--gold); }
-  .pt-ch { font-size:11px; color:var(--gold); font-weight:700; letter-spacing:.5px; }
+    transition:transform .16s ease, border-color .16s ease, box-shadow .16s ease; }
+  .pt-card:hover { transform:translateY(-3px); border-color:var(--violet); box-shadow:var(--shadow-btn), var(--glow-violet); }
+  .pt-ch { font-size:11px; color:var(--teal); font-weight:800; letter-spacing:.5px; }
   .pt-title { font-size:13.5px; font-weight:700; margin-top:5px; line-height:1.35; }
   .pt-meta { font-size:11.5px; color:var(--muted); margin-top:7px; }
   .remind-row { display:flex; gap:11px; align-items:center; padding:9px 6px;
     border-top:1px solid var(--line-soft); font-size:13.5px; }
-  .remind-del { background:none; border:none; box-shadow:none; color:var(--red); font-size:17px; cursor:pointer; padding:4px 9px; }
+  .remind-del { background:none; border:none; box-shadow:none; color:var(--coral); font-size:17px; cursor:pointer; padding:4px 9px; }
   .toast { position:fixed; bottom:20px; left:50%; transform:translateX(-50%) translateY(90px); z-index:100;
-    background:var(--gold-grad); color:var(--ink); border:1px solid var(--gold-dark); border-radius:16px;
-    padding:13px 16px; box-shadow:0 22px 48px rgba(0,0,0,.5);
+    background:linear-gradient(120deg,#232326,#252527); color:var(--text); border:1px solid var(--teal); border-radius:20px;
+    padding:13px 16px; box-shadow:0 24px 52px rgba(0,0,0,.55), var(--glow-teal);
     display:flex; gap:11px; align-items:center; max-width:94vw; opacity:0;
     transition:transform .28s ease, opacity .28s ease; pointer-events:none; }
   .toast.show { transform:translateX(-50%) translateY(0); opacity:1; pointer-events:auto; }
   .toast span { font-weight:600; font-size:14px; }
   .toast button { height:36px; }
-  .toast .tclose { background:none; border:none; box-shadow:none; color:var(--ink); font-size:18px; cursor:pointer; padding:2px 7px; }
+  .toast .tclose { background:none; border:none; box-shadow:none; color:var(--muted); font-size:18px; cursor:pointer; padding:2px 7px; }
   .dlg-row { display:flex; gap:9px; flex-wrap:wrap; }
   .dlg-row button { flex:1; min-width:140px; }
 
-  /* ---------- TV-oversigt (gitter) ---------- */
+  /* ---------- TV-oversigt (gitter med LIVE + nu-linje) ---------- */
   .grid-nav { display:flex; gap:7px; align-items:center; margin-top:14px; flex-wrap:wrap; }
   .grid-nav button { height:36px; }
   #gridLabel { font-size:12.5px; color:var(--muted); margin-left:5px; }
-  .grid-wrap { overflow:auto; max-height:540px; margin-top:9px; border:1px solid var(--line-soft);
-    border-radius:16px; background:#221D19; box-shadow:inset 0 2px 10px rgba(0,0,0,.35); }
+  .grid-wrap { overflow:auto; max-height:560px; margin-top:9px; border:1px solid var(--line);
+    border-radius:20px; background:rgba(10,10,11,.88); box-shadow:inset 0 2px 12px rgba(0,0,0,.5); }
   .grid-inner { position:relative; min-width:100%; }
   .grid-head { display:flex; position:sticky; top:0; z-index:6;
-    background:linear-gradient(180deg,#473D34,#3A322B); border-bottom:1px solid var(--line-soft); height:32px; }
-  .grid-head-ch { position:sticky; left:0; z-index:7; background:#3F362E; font-size:11px;
-    letter-spacing:1.1px; color:var(--sage); font-weight:700; display:flex; align-items:center; padding:0 12px; }
-  .grid-row { display:flex; border-top:1px solid #332B25; }
+    background:linear-gradient(160deg,#232326,#1C1C1F); border-bottom:1px solid var(--line-soft); height:34px; }
+  .grid-head-ch { position:sticky; left:0; z-index:7; background:#202023; font-size:11px;
+    letter-spacing:1.1px; color:var(--teal); font-weight:800; display:flex; align-items:center; padding:0 12px; }
+  .grid-row { display:flex; border-top:1px solid rgba(138,138,144,.14); }
+  .grid-row.current-row { background:rgba(232,196,118,.06); }
   .grid-ch { position:sticky; left:0; z-index:5; width:146px; min-width:146px;
-    background:linear-gradient(180deg,#41372E,#382F29); font-size:12.5px; font-weight:700;
-    padding:0 12px; display:flex; align-items:center; height:56px; }
-  .grid-ch.current { color:var(--gold); }
-  .grid-track { position:relative; flex:1; height:56px; }
-  .grid-head-track { height:32px; }
-  .grid-hour { position:absolute; top:7px; font-size:11px; color:var(--muted); }
-  .grid-block { position:absolute; top:5px; height:46px;
-    background:linear-gradient(180deg,#473D34,#3A322B); border:1px solid var(--line-soft);
-    border-left:3px solid var(--dim); border-radius:9px; padding:5px 7px; overflow:hidden;
+    background:linear-gradient(160deg,#232326,#1C1C1F); font-size:12.5px; font-weight:700;
+    padding:0 12px; display:flex; align-items:center; height:60px; }
+  .grid-ch.current { color:var(--teal); box-shadow:inset 3px 0 0 var(--teal); }
+  .grid-track { position:relative; flex:1; height:60px; }
+  .grid-head-track { height:34px; }
+  .grid-hour { position:absolute; top:8px; font-size:11px; color:var(--muted); font-weight:600; }
+  .grid-block { position:absolute; top:5px; height:50px;
+    background:linear-gradient(160deg,rgba(42,42,46,.92),rgba(28,28,31,.94)); border:1px solid var(--line-soft);
+    border-left:3px solid var(--dim); border-radius:11px; padding:5px 7px; overflow:hidden;
     cursor:pointer; font-size:12px; line-height:1.3;
-    transition:border-color .13s ease, filter .13s ease; }
-  .grid-block:hover { border-color:var(--gold); filter:brightness(1.12); z-index:3; }
-  .grid-block.now { background:var(--gold-grad); color:var(--ink); border-color:var(--gold-dark);
-    font-weight:700; box-shadow:0 6px 16px rgba(18,13,10,.35); }
+    transition:border-color .13s ease, filter .13s ease, box-shadow .13s ease; }
+  .grid-block:hover { border-color:var(--teal); filter:brightness(1.22); z-index:3; box-shadow:var(--glow-teal); }
+  .grid-block.now { background:linear-gradient(120deg,rgba(232,196,118,.3),rgba(184,180,172,.34));
+    border-color:var(--teal); font-weight:700; color:var(--text);
+    box-shadow:0 8px 20px rgba(5,5,5,.45), var(--glow-teal); }
   .grid-block.dim { opacity:.28; }
   .gb-t { display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-  .grid-empty { position:absolute; left:9px; top:19px; font-size:11px; color:var(--dim); }
-  .now-line { position:absolute; top:0; bottom:0; width:2px; background:var(--red); z-index:4; pointer-events:none;
-    box-shadow:0 0 10px rgba(224,106,82,.7); }
-  .now-line span { position:sticky; top:0; display:inline-block; background:var(--red); color:#fff;
-    font-size:10px; font-weight:700; padding:2px 6px; border-radius:0 0 6px 0; }
+  .gb-prog { height:5px; background:rgba(10,10,11,.85); border-radius:3px; margin-top:5px; overflow:hidden; }
+  .gb-prog i { display:block; height:100%; border-radius:3px; background:var(--aurora-grad);
+    box-shadow:0 0 8px rgba(232,196,118,.7); }
+  .grid-empty { position:absolute; left:9px; top:21px; font-size:11px; color:var(--dim); }
+  .now-line { position:absolute; top:0; bottom:0; width:2px; background:var(--coral); z-index:4; pointer-events:none;
+    box-shadow:0 0 12px rgba(255,122,102,.85); }
+  .now-line span { position:sticky; top:0; display:inline-block; background:var(--coral-grad); color:#fff;
+    font-size:10px; font-weight:800; letter-spacing:.8px; padding:3px 8px; border-radius:0 0 8px 0;
+    box-shadow:0 0 14px rgba(255,122,102,.6); }
+
+  /* ---------- Mini-panel ---------- */
+  #miniPanel { display:none; max-width:430px; margin:26px auto; padding:0 14px; }
+  body.mini-mode .console { display:none; }
+  body.mini-mode #miniPanel { display:block; animation:tabIn .22s ease; }
+  .mini-card { background:var(--panel); border:1px solid var(--line); border-radius:28px; padding:20px;
+    box-shadow:var(--shadow), var(--glow-violet); backdrop-filter:blur(10px); position:relative; overflow:hidden; }
+  .mini-card::before { content:""; position:absolute; inset:-40% -20% auto; height:180px; pointer-events:none;
+    background:radial-gradient(ellipse at 25% 0%, rgba(232,196,118,.3), transparent 65%),
+               radial-gradient(ellipse at 80% 0%, rgba(184,180,172,.34), transparent 65%); }
+  .mini-head { position:relative; display:flex; justify-content:space-between; align-items:center; gap:10px; }
+  .mini-title { font-family:"Segoe UI Variable Display","Segoe UI",sans-serif; font-size:22px; font-weight:800; font-style:italic; letter-spacing:.6px; color:#fff; }
+  .mini-title .brand-gold { background:linear-gradient(92deg,#F9D98C,#E8C476 55%,#B8B4AC);
+    -webkit-background-clip:text; background-clip:text; -webkit-text-fill-color:transparent; color:var(--teal); }
+  .mini-channel { position:relative; margin-top:12px; padding:12px 14px; border-radius:18px;
+    border:1px solid rgba(232,196,118,.35); background:rgba(232,196,118,.07);
+    font-weight:700; font-size:15px; text-align:center; }
+  .mini-channel .mini-vol { display:block; margin-top:3px; font-size:12px; color:var(--muted); font-weight:600; }
+  .mini-grid { position:relative; display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px; margin-top:14px; }
+  .mini-grid button { height:52px; border-radius:16px; font-size:14px; }
+  .mini-dpad { position:relative; display:grid; grid-template-columns:repeat(3,64px); grid-template-rows:repeat(3,64px);
+    gap:8px; justify-content:center; place-items:center; margin:16px auto 4px; width:fit-content; }
+  .mini-dpad::before { content:""; position:absolute; left:50%; top:50%; width:262px; height:262px;
+    transform:translate(-50%,-50%); border-radius:50%; pointer-events:none;
+    background:radial-gradient(circle at 50% 38%,#202023,#0F0F10 78%);
+    border:1px solid var(--line); box-shadow:inset 0 10px 26px rgba(0,0,0,.55), var(--glow-violet); }
+  .mini-dpad button { position:relative; z-index:1; }
+  .mini-dpad button.round { width:58px; height:58px; }
+  .mini-dpad button.round.ok { width:64px; height:64px; }
+  .mini-foot { position:relative; display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:14px; }
+  .mini-foot button { height:48px; border-radius:16px; }
+  #miniExit { background:var(--aurora-grad); color:var(--ink); border-color:transparent; font-weight:800; }
+
+  /* ---------- Hjælp-overlay ---------- */
+  .help-dialog { width:560px; }
+  .help-dialog h4 { color:var(--teal); margin:16px 0 6px; font-size:13px; letter-spacing:.6px; }
+  .help-dialog p, .help-dialog li { font-size:13px; color:var(--muted); line-height:1.6; }
+  .help-dialog ul { margin:4px 0; padding-left:18px; }
+  .keys { display:grid; grid-template-columns:auto 1fr; gap:6px 14px; margin-top:8px; font-size:13px; }
+  .keys kbd { background:rgba(10,10,11,.9); border:1px solid var(--line); border-bottom-width:2px; border-radius:8px;
+    padding:2px 9px; font-family:inherit; font-size:12px; color:var(--teal); font-weight:700; white-space:nowrap; text-align:center; }
+  .keys span { color:var(--muted); align-self:center; }
 
   /* ---------- Smalle vinduer ---------- */
-  @media (max-width:980px) {
+  @media (max-width:1100px) {
+    .remote { grid-template-columns:196px 1fr 196px; gap:16px; padding:22px; }
+  }
+  @media (max-width:860px) {
     .remote { grid-template-columns:1fr; border-radius:36px; padding:20px; }
     .ambi { grid-template-columns:1fr; }
     .appgrid { grid-template-columns:repeat(2,1fr); }
@@ -364,7 +448,9 @@
   }
   @media (max-width:620px) {
     .console { padding:14px 10px 8px; }
-    header h1 { font-size:28px; }
+    header h1 { font-size:29px; }
+    .head-actions { margin:0 0 8px; }
+    .online { text-align:left; }
     .tv-stage { padding:10px 4px 6px; }
     .tv-preset { font-size:34px; } .tv-name { font-size:21px; }
     .tabs { flex-wrap:nowrap; overflow-x:auto; padding-bottom:4px; }
@@ -377,11 +463,13 @@
     button.round.ok { width:68px; height:68px; }
     button.round.power { width:60px; height:60px; }
     thead th:nth-child(4), tbody td:nth-child(4) { display:none; }
-    footer { border-radius:18px; }
+    footer { border-radius:22px; }
     footer .foot { white-space:normal; }
+    .guide-row { grid-template-columns:44px 1fr 78px; gap:8px; padding:10px; }
   }
   @media (prefers-reduced-motion:reduce) {
     * { animation:none !important; transition:none !important; }
+    .live-badge::before { animation:none !important; }
   }
 </style>
 </head>
@@ -390,11 +478,15 @@
 
   <!-- ===== HEADER ===== -->
   <header>
-    <div>
-      <h1>Stuekonsol<span class="demo-badge">DEMO</span></h1>
-      <div class="sub">PHILIPS OLED&nbsp; ·&nbsp; JOINTSPACE&nbsp; ·&nbsp; AUTOMATISK TV-SØGNING</div>
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">⏻</div>
+      <div>
+        <h1>STUE<span class="brand-gold">KONTROL</span><span class="demo-badge">DEMO</span></h1>
+        <div class="sub">PHILIPS OLED&nbsp; ·&nbsp; LIVE TV-GUIDE</div>
+      </div>
     </div>
     <div class="online">
+      <span class="head-actions"><button class="white" id="miniBtn" title="Kompakt mini-panel">MINI</button><button class="white" id="helpBtn" title="Hjælp og tastaturgenveje (F1)">? HJÆLP</button></span>
       <div class="status-pill"><span class="dot" id="onlineDot"></span><span class="on" id="onlineText">ONLINE</span></div>
       <div class="meta">API <span id="apiVer">6.4.0</span>&nbsp; ·&nbsp; LATENCY <span id="latency">6</span> ms</div>
     </div>
@@ -418,7 +510,7 @@
     <div class="tv-screen">
       <div class="tv-preset" id="tvPreset">CH 11</div>
       <div class="tv-name" id="tvName">TV 2 News</div>
-      <div class="tv-info" id="tvInfo">Kilde: Live TV · VOL 17</div>
+      <div class="tv-info"><span class="hero-status"><span class="status-dot" id="heroDot"></span><span id="heroOnlineText">ONLINE</span></span><span id="tvInfo">Kilde: Live TV · VOL 17</span></div>
     </div>
     <div class="channel-strip">
       <div class="now" id="headerChannel">Nu: CH 11 // TV 2 News</div>
@@ -606,9 +698,9 @@
       <div class="panel">
         <div><div class="ptitle">LYS-TELEMETRI</div><div class="psub">Aktuel TV-konfiguration</div></div>
         <div style="margin-top:18px">
-          <div class="tele" style="font-size:20px"><span class="k" style="color:#9CAF88">STRØM:</span><span id="telePower" style="color:#9CAF88">On</span></div>
-          <div class="tele" style="font-size:17px"><span class="k" style="color:#D9A441">STIL:</span><span id="teleStyle" style="color:#D9A441">FOLLOW_VIDEO</span></div>
-          <div class="tele" style="font-size:15px"><span class="k" style="color:#E8705A">INDSTILLING:</span><span id="teleSetting" style="color:#E8705A">NATURAL</span></div>
+          <div class="tele" style="font-size:20px"><span class="k" style="color:#AAAAAF">STRØM:</span><span id="telePower" style="color:#22E06C">On</span></div>
+          <div class="tele" style="font-size:17px"><span class="k" style="color:#F4C86B">STIL:</span><span id="teleStyle" style="color:#F4C86B">FOLLOW_VIDEO</span></div>
+          <div class="tele" style="font-size:15px"><span class="k" style="color:#FF7A66">INDSTILLING:</span><span id="teleSetting" style="color:#FF7A66">NATURAL</span></div>
         </div>
         <p class="note">Ambilight-profiler sendes direkte til TV'et.</p>
         <p class="note">Hvis en bestemt profil ikke findes i TV'ets firmware, afviser TV'et kommandoen, og appen viser fejlen i statuslinjen. Ingen falsk simulering.</p>
@@ -648,6 +740,64 @@
   </footer>
 </div>
 
+
+<!-- ===== MINI-panel (kompakt visning) ===== -->
+<div id="miniPanel">
+  <div class="mini-card">
+    <div class="mini-head">
+      <div class="mini-title">STUE<span class="brand-gold">KONTROL</span> · Mini</div>
+      <button class="round power" id="miniPower" title="Tænd / standby" style="width:52px;height:52px;font-size:22px">⏻</button>
+    </div>
+    <div class="mini-channel"><span id="miniChannel">CH 11 · TV 2 News</span><span class="mini-vol" id="miniVol">VOL 17</span><span class="mini-status"><span class="status-dot" id="miniDot"></span><span id="miniOnlineText">ONLINE</span></span></div>
+    <div class="mini-grid">
+      <button id="miniChDown">KANAL −</button>
+      <button class="pink" id="miniMute">MUTE</button>
+      <button id="miniChUp">KANAL +</button>
+      <button class="green" id="miniVolDown">LYD −</button>
+      <button class="white" data-key="Back">← TILBAGE</button>
+      <button class="green" id="miniVolUp">LYD +</button>
+    </div>
+    <div class="mini-dpad">
+      <span></span><button class="round" data-key="CursorUp">▲</button><span></span>
+      <button class="round" data-key="CursorLeft">◀</button>
+      <button class="round ok" data-key="Confirm">OK</button>
+      <button class="round" data-key="CursorRight">▶</button>
+      <span></span><button class="round" data-key="CursorDown">▼</button><span></span>
+    </div>
+    <div class="mini-foot">
+      <button class="white" data-key="Home">⌂ HJEM</button>
+      <button id="miniExit">FULD VISNING</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== Hjælp-overlay ===== -->
+<div class="dialog-back" id="helpDialog">
+  <div class="dialog help-dialog">
+    <h3>HJÆLP — STUEKONTROL</h3>
+    <div class="psub">Philips OLED · Stuekontrol · live TV-guide</div>
+    <h4>TASTATURGENVEJE</h4>
+    <div class="keys">
+      <kbd>Piletaster</kbd><span>Flyt fokus på TV'et (D-pad)</span>
+      <kbd>Enter</kbd><span>OK / vælg</span>
+      <kbd>Esc</kbd><span>Tilbage på TV'et · luk dialoger</span>
+      <kbd>+ / −</kbd><span>Lyd op / ned</span>
+      <kbd>M</kbd><span>Mute til/fra</span>
+      <kbd>PageUp / PageDown</kbd><span>Kanal op / ned</span>
+      <kbd>? eller F1</kbd><span>Åbn/luk denne hjælp</span>
+    </div>
+    <h4>PARRING</h4>
+    <p>TV'et skal være tændt og på samme netværk som computeren. Tryk <b>PAR TV</b>, start parringen, og indtast den 4-cifrede PIN, som TV'et viser på skærmen. Credentials gemmes kun lokalt på computeren. I demoen er PIN'en 1234.</p>
+    <h4>TV-SØGNING</h4>
+    <p>Demoen og appen søger automatisk efter TV'et på netværket ved opstart og viser det fundne TV i forbindelseslinjen. Finder den ingenting, kan du trykke <b>SØG TV</b> igen eller indtaste TV'ets IP-adresse manuelt (fx 192.168.x.x) og trykke <b>CONNECT</b>.</p>
+    <h4>APK-OVERFØRSEL</h4>
+    <p>Under <b>Parring &amp; APK</b> kan du overføre eller installere en APK på en Android-enhed via ADB. Det kræver USB-debugging slået til på enheden, og at computeren er godkendt på enhedens skærm. Vælg APK-filen, tjek ADB-forbindelsen, og tryk derefter <b>INSTALLÉR APK</b>.</p>
+    <h4>MINI-PANEL</h4>
+    <p>Tryk <b>MINI</b> øverst for et kompakt panel med det vigtigste: tænd/standby, kanal, lyd, mute og D-pad. <b>FULD VISNING</b> fører tilbage hertil.</p>
+    <button class="white" id="helpClose" style="width:100%; height:40px; margin-top:14px">LUK</button>
+  </div>
+</div>
+
 <!-- ===== PAR TV-dialog ===== -->
 <div class="dialog-back" id="pairDialog">
   <div class="dialog">
@@ -659,7 +809,7 @@
       <input type="text" class="target" id="pairHost" placeholder="192.168.x.x" autocomplete="off" style="flex:1">
     </div>
     <button class="green" id="pairStart" style="width:100%; height:42px">START PARRING — VIS PIN PÅ TV</button>
-    <div id="pairState" style="color:#D9A441; margin:10px 0; font-size:13px">Ikke parret endnu.</div>
+    <div id="pairState" style="color:#FF3B30; font-weight:600; margin:10px 0; font-size:13px">● OFFLINE · Ikke parret endnu.</div>
     <div class="searchrow" style="margin-bottom:10px">
       <span class="lbl">PIN:</span>
       <input type="text" id="pairPin" maxlength="4" disabled style="width:110px; text-align:center; font-size:18px">
@@ -737,9 +887,9 @@ const state = {
   adbOk: false, apk: null
 };
 const ambiGlow = {
-  "NATURAL": "rgba(90,160,255,.45)", "GAME": "rgba(255,90,200,.45)", "VIVID": "rgba(255,140,40,.5)",
-  "ENERGY_ADAPTIVE_BRIGHTNESS": "rgba(80,255,170,.4)", "PARTY": "rgba(200,90,255,.5)",
-  "HOT_LAVA": "rgba(255,70,30,.5)", "DEEP_WATER": "rgba(30,110,255,.5)"
+  "NATURAL": "rgba(201,201,196,.45)", "GAME": "rgba(255,90,200,.45)", "VIVID": "rgba(255,140,40,.5)",
+  "ENERGY_ADAPTIVE_BRIGHTNESS": "rgba(143,199,168,.4)", "PARTY": "rgba(200,90,255,.5)",
+  "HOT_LAVA": "rgba(255,70,30,.5)", "DEEP_WATER": "rgba(201,201,196,.5)"
 };
 const $ = id => document.getElementById(id);
 const stamp = () => new Date().toLocaleTimeString("da-DK", { hour12: false });
@@ -764,15 +914,29 @@ function render() {
     if (nn && nn.cur) headerNow += ` — ${nn.cur.t} · ${fmtRange(nn.cur)}`;
   }
   $("headerChannel").textContent = state.source === "Live TV" ? headerNow : `Nu: ${state.source}`;
-  $("onlineText").textContent = state.on ? "ONLINE" : "STANDBY";
+  const statusColor = state.on ? "#22E06C" : "#FF3B30";
+  const statusLabel = state.on ? "ONLINE" : "OFFLINE · STANDBY";
+  $("onlineText").textContent = statusLabel;
   $("onlineText").className = state.on ? "on" : "off";
-  $("onlineDot").style.background = state.on ? "#9CAF88" : "#D95F4B";
-  $("telePower").textContent = state.ambiOn ? "On" : "Off";
+  for (const dotId of ["onlineDot", "heroDot", "miniDot"]) {
+    const dot = $(dotId);
+    if (dot) { dot.style.background = statusColor;
+      dot.style.boxShadow = `0 0 0 3px ${statusColor}2E, 0 0 16px ${statusColor}`; }
+  }
+  for (const txtId of ["heroOnlineText", "miniOnlineText"]) {
+    const el = $(txtId);
+    if (el) { el.textContent = state.on ? "ONLINE" : "OFFLINE"; el.style.color = statusColor; }
+  }
+  $("telePower").textContent = state.ambiOn ? "On" : "Off"; $("telePower").style.color = state.ambiOn ? "#22E06C" : "#FF3B30";
   $("teleStyle").textContent = state.ambiStyle;
   $("teleSetting").textContent = state.ambiSetting;
   const glow = state.ambiOn && state.on ? ambiGlow[state.ambiSetting] : null;
   $("tvGlow").style.background = glow
     ? `radial-gradient(ellipse at center, ${glow} 0%, transparent 70%)` : "transparent";
+  const miniCh = $("miniChannel"), miniVol = $("miniVol"), miniMute = $("miniMute");
+  if (miniCh) miniCh.textContent = state.on ? `CH ${ch.preset} · ${ch.name}` : "TV på standby";
+  if (miniVol) miniVol.textContent = state.muted ? `VOL ${state.volume} · MUTE` : `VOL ${state.volume}`;
+  if (miniMute) miniMute.textContent = state.muted ? "MUTED" : "MUTE";
   renderChannels();
   renderChannelStrip();
   if (typeof renderChannelInfo === "function") renderChannelInfo();
@@ -864,15 +1028,18 @@ function discoverTv() {
   if (discovering) return;
   discovering = true;
   $("foundTv").textContent = "Søger efter TV på netværket…";
-  $("onlineText").textContent = "SØGER…";
+  $("foundTv").classList.remove("found");
+  $("onlineText").textContent = "OFFLINE · SØGER…";
   $("onlineText").className = "off";
-  $("onlineDot").style.background = "#D9A441";
+  $("onlineDot").style.background = "#FF3B30";
+  $("onlineDot").style.boxShadow = "0 0 0 3px rgba(255,59,48,.18), 0 0 16px #FF3B30";
   log("Søger efter TV på netværket… (SSDP)");
   setTimeout(() => {
     log("Svar fra " + DEMO_TV_NAME + " — verificerer…");
     setTimeout(() => {
       discovering = false;
       $("foundTv").textContent = "TV fundet: " + DEMO_TV_NAME + " · " + DEMO_TV_IP;
+      $("foundTv").classList.add("found");
       log("TV fundet: " + DEMO_TV_NAME + " · " + DEMO_TV_IP + " — forbundet.");
       log("Klar. TV-guiden viser snapshot. Tryk OPDATÉR GUIDE for at hente live-guide.");
       render();
@@ -960,7 +1127,7 @@ $("pairBtn").addEventListener("click", openPairDialog);
 $("pairTabBtn").addEventListener("click", openPairDialog);
 $("pairClose").addEventListener("click", () => $("pairDialog").classList.remove("show"));
 $("pairStart").addEventListener("click", () => {
-  $("pairState").textContent = "PIN vises på TV'et nu — demo-PIN: 1234 — indtast den inden for 60 sek.";
+  $("pairState").style.color = "#22E06C"; $("pairState").textContent = "● ONLINE · PIN vises på TV'et nu — demo-PIN: 1234 — indtast den inden for 60 sek.";
   $("pairPin").disabled = false;
   $("pairConfirm").disabled = false;
   $("pairPin").focus();
@@ -968,17 +1135,17 @@ $("pairStart").addEventListener("click", () => {
 });
 $("pairConfirm").addEventListener("click", () => {
   if ($("pairPin").value === "1234") {
-    $("pairState").textContent = "Parret og gemt lokalt. App'en er nu forbundet til TV'et.";
+    $("pairState").style.color = "#22E06C"; $("pairState").textContent = "● ONLINE · Parret og gemt lokalt. App'en er nu forbundet til TV'et.";
     $("pairPin").disabled = true;
     $("pairConfirm").disabled = true;
     log("PAIR // parret og gemt lokalt.");
   } else {
-    $("pairState").textContent = "Forkert PIN — prøv igen. Demo-PIN'en er 1234.";
+    $("pairState").style.color = "#FF3B30"; $("pairState").textContent = "● OFFLINE · Forkert PIN — prøv igen. Demo-PIN'en er 1234.";
     log("PAIR // forkert PIN.");
   }
 });
 $("pairResetPin").addEventListener("click", () => {
-  $("pairState").textContent = "Certifikatpin nulstillet. Næste forbindelse pinner TV'ets certifikat igen.";
+  $("pairState").style.color = "#FF3B30"; $("pairState").textContent = "● OFFLINE · Certifikatpin nulstillet. Næste forbindelse pinner TV'ets certifikat igen.";
   log("TOFU // certifikatpin nulstillet.");
 });
 
@@ -1105,8 +1272,8 @@ let epgData = null;
 const fmtClock = ms => new Date(ms).toLocaleTimeString("da-DK", {hour:"2-digit", minute:"2-digit"});
 const fmtRange = p => fmtClock(p.s) + "–" + fmtClock(p.e);
 const escHtml = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
-const GENRE_COLORS = {"Nyheder":"#7A9BB5","Sport":"#9CAF88","Film":"#D9A441","Serier":"#B48EAD","Børn":"#E8A0A0","Fakta":"#8AB4A0","Show":"#D98A6A","Fritid":"#A0B8D9","Musik":"#C9A0DC","Politik":"#9AA0A6","Kunst":"#D9C08A","Ukendt":"#8A7D6E"};
-const genreColor = g => GENRE_COLORS[g] || "#8A7D6E";
+const GENRE_COLORS = {"Nyheder":"#C9C9C4","Sport":"#E8C476","Film":"#F4C86B","Serier":"#B8B4AC","Børn":"#D8D4CC","Fakta":"#EFD29B","Show":"#FF7A66","Fritid":"#C9C9C4","Musik":"#D8D4CC","Politik":"#AAAAAF","Kunst":"#FDE68A","Ukendt":"#8A8A90"};
+const genreColor = g => GENRE_COLORS[g] || "#8A8A90";
 const guideFilter = { q: "", genre: "Alle", time: "nu", favOnly: false };
 let reminders = [];
 
@@ -1214,7 +1381,7 @@ function renderChannelInfo() {
     const cur = nn.cur, nxt = nn.nxt;
     const pct = cur ? Math.max(0, Math.min(100, Math.round(((now - cur.s) / (cur.e - cur.s)) * 100))) : 0;
     const left = cur ? Math.max(0, Math.round((cur.e - now) / 60000)) : 0;
-    html += `<div class="ci-prog"><div class="ci-label">NU · ${cur ? fmtRange(cur) : ""} ${cur ? "· " + left + " min tilbage" : ""}</div>
+    html += `<div class="ci-prog"><div class="ci-label">${cur ? '<span class="live-badge">LIVE</span>' : ""}NU · ${cur ? fmtRange(cur) : ""} ${cur ? "· " + left + " min tilbage" : ""}</div>
       <div class="ci-title">${cur ? escHtml(cur.t) : "Ingen udsendelse lige nu"}${cur && cur.st ? ` <span class="ci-sub">${escHtml(cur.st)}</span>` : ""}</div>
       ${cur ? `<div class="prog"><i style="width:${pct}%"></i></div><div class="ci-desc">${escHtml((cur.d || "").slice(0, 160))}</div>` : ""}
       <div class="ci-next"><span class="g-label">NÆSTE · ${nxt ? fmtRange(nxt) : ""}</span> ${nxt ? escHtml(nxt.t) : "—"}</div></div>`;
@@ -1343,9 +1510,10 @@ function renderGuide() {
     }
     const row = document.createElement("div");
     row.className = "guide-row" + (isCurrent ? " current" : "");
-    const pct = main && guideFilter.time === "nu" ? Math.max(0, Math.min(100, Math.round(((now - main.s) / (main.e - main.s)) * 100))) : null;
+    const pct = main && main.s <= now && now < main.e ? Math.max(0, Math.min(100, Math.round(((now - main.s) / (main.e - main.s)) * 100))) : null;
+    const mainLive = main && main.s <= now && now < main.e;
     const mainHtml = main
-      ? `<div class="g-now"><span class="g-label">${labelMain} · ${fmtRange(main)}</span> <span class="chip-cat" style="background:${genreColor(main.c)}">${escHtml(main.c || "Ukendt")}</span><br>${escHtml(main.t)}${main.st ? ` <span class="ci-sub">${escHtml(main.st)}</span>` : ""}${pct !== null ? `<div class="prog"><i style="width:${pct}%"></i></div>` : ""}</div>`
+      ? `<div class="g-now">${mainLive ? '<span class="live-badge">LIVE</span> ' : ""}<span class="g-label">${labelMain} · ${fmtRange(main)}</span> <span class="chip-cat" style="background:${genreColor(main.c)}">${escHtml(main.c || "Ukendt")}</span><br>${escHtml(main.t)}${main.st ? ` <span class="ci-sub">${escHtml(main.st)}</span>` : ""}${pct !== null ? `<div class="prog"><i style="width:${pct}%"></i></div>` : ""}</div>`
       : `<div class="g-now"><span class="g-label">${labelMain}</span><br>Ingen udsendelse</div>`;
     const nextHtml = next
       ? `<div class="g-next"><span class="g-label">${labelNext} · ${fmtRange(next)}</span><br>${escHtml(next.t)}</div>`
@@ -1552,10 +1720,11 @@ function renderGrid() {
         const isNow = p.s <= now && now < p.e;
         const match = (q ? (p.t + " " + (p.d || "") + " " + (p.st || "")).toLowerCase().includes(q) : true)
           && (guideFilter.genre === "Alle" || p.c === guideFilter.genre);
-        blocks += `<div class="grid-block${isNow ? " now" : ""}${match ? "" : " dim"}" style="left:${left}px;width:${Math.max(w - 2, 6)}px;border-left-color:${genreColor(p.c)}" title="${escHtml(p.t)} · ${fmtRange(p)}" data-ch="${gi}" data-s="${p.s}"><span class="gb-t">${w >= 90 ? fmtClock(p.s) + " " : ""}${escHtml(p.t)}</span></div>`;
+        const gbPct = isNow ? Math.max(0, Math.min(100, Math.round(((now - p.s) / (p.e - p.s)) * 100))) : 0;
+        blocks += `<div class="grid-block${isNow ? " now" : ""}${match ? "" : " dim"}" style="left:${left}px;width:${Math.max(w - 2, 6)}px;border-left-color:${genreColor(p.c)}" title="${escHtml(p.t)} · ${fmtRange(p)}" data-ch="${gi}" data-s="${p.s}"><span class="gb-t">${isNow && w >= 64 ? '<span class="live-badge live-sm">LIVE</span> ' : ""}${w >= 90 ? fmtClock(p.s) + " " : ""}${escHtml(p.t)}</span>${isNow ? `<div class="gb-prog"><i style="width:${gbPct}%"></i></div>` : ""}</div>`;
       }
     }
-    h += `<div class="grid-row"><div class="grid-ch${presetIdx === state.chIdx ? " current" : ""}">${ch.num > 0 ? "CH " + ch.num : "—"} · ${escHtml(ch.name)}</div><div class="grid-track">${blocks || `<span class="grid-empty">Ingen guide-data</span>`}</div></div>`;
+    h += `<div class="grid-row${presetIdx === state.chIdx ? " current-row" : ""}"><div class="grid-ch${presetIdx === state.chIdx ? " current" : ""}">${ch.num > 0 ? "CH " + ch.num : "—"} · ${escHtml(ch.name)}</div><div class="grid-track">${blocks || `<span class="grid-empty">Ingen guide-data</span>`}</div></div>`;
   });
   if (now > start && now < end) {
     const x = CH_COL + (now - start) / 60000 * PX_MIN;
@@ -1583,6 +1752,26 @@ $("gridNext").addEventListener("click", () => gridSetWindow({ start: gridWindow.
 $("gridNow").addEventListener("click", () => gridSetWindow(gridDefaultWindow(), true));
 $("gridEve").addEventListener("click", () => { const d = new Date(); d.setHours(18, 0, 0, 0); gridSetWindow({ start: d.getTime(), end: d.getTime() + 6 * 3600 * 1000 }, true); });
 $("gridTom").addEventListener("click", () => { const d = new Date(); d.setDate(d.getDate() + 1); d.setHours(18, 0, 0, 0); gridSetWindow({ start: d.getTime(), end: d.getTime() + 6 * 3600 * 1000 }, true); });
+
+/* ----- Mini-panel og hjælp (Stuekontrol) ----- */
+$("miniBtn").addEventListener("click", () => { document.body.classList.add("mini-mode"); render(); log("MINI // kompakt panel åbnet."); });
+$("miniExit").addEventListener("click", () => { document.body.classList.remove("mini-mode"); render(); log("MINI // tilbage til fuld visning."); });
+$("miniPower").addEventListener("click", () => $("powerBtn").click());
+$("miniChUp").addEventListener("click", () => stepChannel(1));
+$("miniChDown").addEventListener("click", () => stepChannel(-1));
+$("miniVolUp").addEventListener("click", () => setVolume(state.volume + 5));
+$("miniVolDown").addEventListener("click", () => setVolume(state.volume - 5));
+$("miniMute").addEventListener("click", () => $("muteBtn").click());
+const toggleHelp = () => $("helpDialog").classList.toggle("show");
+$("helpBtn").addEventListener("click", toggleHelp);
+$("helpClose").addEventListener("click", () => $("helpDialog").classList.remove("show"));
+$("helpDialog").addEventListener("click", e => { if (e.target === $("helpDialog")) $("helpDialog").classList.remove("show"); });
+document.addEventListener("keydown", e => {
+  const tag = (e.target.tagName || "").toLowerCase();
+  if (tag === "input" || tag === "textarea" || tag === "select") return;
+  if (e.key === "?" || e.key === "F1") { toggleHelp(); e.preventDefault(); }
+  else if (e.key === "Escape") $("helpDialog").classList.remove("show");
+});
 
 epgLoadSnapshot();
 buildGenreMenu();

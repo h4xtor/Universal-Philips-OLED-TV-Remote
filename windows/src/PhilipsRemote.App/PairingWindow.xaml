@@ -12,7 +12,7 @@
                        FontFamily="{StaticResource DisplayFont}"/>
             <TextBlock Text="PIN-parring via JointSpace · credentials gemmes kun lokalt"
                        Style="{StaticResource PanelSub}" TextWrapping="Wrap" Margin="0,3,0,14"/>
-            <TextBlock TextWrapping="Wrap" FontFamily="{StaticResource TextFont}" FontSize="12" Foreground="#C2B3A0" Margin="0,0,0,12"
+            <TextBlock TextWrapping="Wrap" FontFamily="{StaticResource TextFont}" FontSize="12" Foreground="#A8A8AD" Margin="0,0,0,12"
                        Text="Par app'en med TV'et, så du kan få credentials uden at redigere filer. TV'et skal være tændt og viser en 4-cifret PIN, når du starter parringen. Credentials og TV'ets certifikatfingeraftryk (TOFU) gemmes kun lokalt i appsettings.local.json."/>
 
             <TextBlock Text="TARGET — TV-ADRESSE (LOKALT NETVÆRK)" Style="{StaticResource FieldLabel}" Margin="2,0,0,7"/>
@@ -22,9 +22,12 @@
             <Button Content="START PARRING — VIS PIN PÅ TV" Style="{StaticResource BtnPrimary}"
                     Height="50" Click="StartPairing_Click"/>
             <Border CornerRadius="12" Padding="14,10" Margin="0,12,0,16"
-                    Background="#221D19" BorderBrush="#5A4C3C" BorderThickness="1">
-                <TextBlock x:Name="PairStatusText" Text="Ikke parret endnu." TextWrapping="Wrap"
-                           Foreground="#E3B04B" FontSize="13"/>
+                    Background="#101012" BorderBrush="#333338" BorderThickness="1">
+                <StackPanel Orientation="Horizontal">
+                    <Ellipse x:Name="PairStatusEllipse" Width="11" Height="11" Fill="#FF3B30" VerticalAlignment="Center" Margin="0,2,8,0"/>
+                    <TextBlock x:Name="PairStatusText" Text="OFFLINE · Ikke parret endnu." TextWrapping="Wrap"
+                               Foreground="#FF3B30" FontSize="13" FontWeight="SemiBold"/>
+                </StackPanel>
             </Border>
 
             <Grid Margin="0,0,0,16">
@@ -44,7 +47,7 @@
 
             <Button Content="NULSTIL CERTIFIKATPIN (TOFU)" Style="{StaticResource BtnYellow}"
                     Height="44" Click="ResetPin_Click"/>
-            <TextBlock TextWrapping="Wrap" FontFamily="{StaticResource TextFont}" FontSize="11" Foreground="#A08E76" Margin="0,8,0,12"
+            <TextBlock TextWrapping="Wrap" FontFamily="{StaticResource TextFont}" FontSize="11" Foreground="#8A8A90" Margin="0,8,0,12"
                        Text="Nulstil kun pinnen, hvis du er sikker på, at TV-adressen er rigtig (fx efter udskiftning af TV'et). Næste forbindelse pinner TV'ets certifikat igen — gør det kun på dit eget, betroede netværk."/>
 
             <Button Content="LUK" Style="{StaticResource BtnWhite}" Height="44" Click="Close_Click"/>

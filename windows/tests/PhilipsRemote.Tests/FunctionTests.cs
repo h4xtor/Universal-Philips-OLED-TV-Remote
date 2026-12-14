@@ -625,9 +625,13 @@ public class FunctionTests
     [Fact]
     public async Task Epg_CacheSkrivefejlKassererIkkeFriskGuide()
     {
-        var xml = """
+        // Tidsuafhængig fixture: programmet ligger relativt til nu, så det
+        // altid er inden for EPG-cachens 12-timers vindue (keepFrom = nu-12t).
+        var start = DateTimeOffset.UtcNow.AddHours(1);
+        var stop = start.AddHours(1);
+        var xml = $"""
             <?xml version="1.0" encoding="UTF-8"?>
-            <tv><programme start="20261213210000 +0000" stop="20261213220000 +0000" channel="DR1.dk">
+            <tv><programme start="{start:yyyyMMddHHmmss} +0000" stop="{stop:yyyyMMddHHmmss} +0000" channel="DR1.dk">
             <title>Aftennyheder</title></programme></tv>
             """;
         var handler = new GzipHandler(xml);

@@ -13,15 +13,18 @@ using PhilipsRemote.Core.Epg;
 using PhilipsRemote.Core.JointSpace;
 using PhilipsRemote.Core.Models;
 using PhilipsRemote.Core.Network;
+using PhilipsRemote.Core.Reminders;
+using System.Windows.Shapes;
 
 namespace PhilipsRemote.App;
 
 /// <summary>
-/// Hovedvindue i Stuekonsol-stilen (TV'et som hovedperson med Ambilight-glød
-/// og kanalstribe øverst; fanerne Styring / Kanaler / TV-Guide / Apps / Ambilight /
-/// Parring &amp; APK skifter kun fjernbetjeningens indhold). Kun UI og
-/// navigation er redesignet — al TV-logik går stadig gennem JointSpaceClient,
-/// Pairing, FavoritesStore og AdbService som før.
+/// Hovedvindue i Aurora Lounge-designet: dyb ink-navy, aurora-teal/violet,
+/// koral LIVE-accent og TV-guiden som visuelt højdepunkt med tidslinje-gitter,
+/// nu-linje, LIVE-badge og fremdrift. Fanerne Styring / Kanaler / TV-Guide /
+/// Apps / Ambilight / Parring &amp; APK skifter kun indholdet under TV'et.
+/// Al TV-logik går stadig gennem JointSpaceClient, Pairing, FavoritesStore
+/// og AdbService; påmindelser og UI-valg gemmes kun lokalt.
 /// </summary>
 public partial class MainWindow : Window
 {
@@ -51,11 +54,77 @@ public partial class MainWindow : Window
     private bool _macLookupDone;
     private int? _renderedCurrentCcid;
     private readonly EpgService _epg;
+    private readonly ReminderStore _reminders;
+    private readonly UiPreferencesStore _uiPreferences;
     private readonly ObservableCollection<GuideRow> _guideRows = new();
+    private MiniWindow? _miniWindow;
+    private bool _closing;
+    private bool _guideGridView = true;
+    private GuideWindowKind _guideWindowKind = GuideWindowKind.Now;
+    private GuideTimeWindow _guideWindow =
+        GuideTimeline.WindowFor(GuideWindowKind.Now, DateTimeOffset.Now);
+    private bool _guideWindowCustom;
+    private bool _guideAutoScrollPending = true;
+    private bool _syncingGuideScroll;
+    private bool _updatingGuideGenres;
+    private GuideRow? _detailsRow;
+    private EpgProgramme? _detailsProgramme;
+    private ProgrammeReminder? _activeReminderToast;
+    private readonly Queue<ProgrammeReminder> _reminderQueue = new();
+    private string _currentChannelDisplay = "CH – // –";
+    private string _lastStatusText = "Forbinder til TV'et …";
+    private int _currentPreset;
 
-    /// <summary>Én række i TV-guiden: YouSee-kanal + nu/næste som tekst.</summary>
-    public sealed record GuideRow(string NumberText, int? Preset, string Name,
-                                  string NowText, string NextText, int Ccid = 0);
+    /// <summary>
+    /// Én række i TV-guiden. Bærer både nu/næste-teksterne til listevisningen
+    /// og alle programmer til tidslinje-gitteret, så begge visninger altid
+    /// viser præcis samme data.
+    /// </summary>
+    public sealed record GuideRow(
+        string NumberText, int? Preset, string Name,
+        string NowText, string NextText, int Ccid = 0,
+        Channel? TvChannel = null, int? EpgNumber = null,
+        IReadOnlyList<EpgProgramme>? Programmes = null,
+        EpgProgramme? Current = null, EpgProgramme? Next = null,
+        bool IsCurrentChannel = false, bool HasReminderNext = false)
+    {
+        private static Brush Frozen(byte r, byte g, byte b)
+        {
+            var brush = new SolidColorBrush(Color.FromRgb(r, g, b));
+            brush.Freeze();
+            return brush;
+        }
+
+        private static readonly Brush CurrentRowBrush = Frozen(0x16, 0x2A, 0x52);
+        private static readonly Brush NormalRowBrush = Frozen(0x0D, 0x16, 0x2B);
+        private static readonly Brush TealBrush = Frozen(0x43, 0xE8, 0xC7);
+        private static readonly Brush BorderBrushValue = Frozen(0x35, 0x46, 0x6B);
+        private static readonly Brush GoldBrush = Frozen(0xF4, 0xC8, 0x6B);
+
+        public IReadOnlyList<EpgProgramme> AllProgrammes =>
+            Programmes ?? Array.Empty<EpgProgramme>();
+        public string NowTitle => Current?.Title ?? NowText;
+        public string NowTimeText => Current is null ? "" :
+            $"{Current.Start.ToLocalTime():HH:mm}–{Current.End.ToLocalTime():HH:mm}";
+        public string NextTitle => Next?.Title ?? (NextText.Length > 0 ? NextText : "—");
+        public string NextTimeText => Next is null ? "" :
+            $"{Next.Start.ToLocalTime():HH:mm}–{Next.End.ToLocalTime():HH:mm}";
+        public bool IsLive => Current is not null;
+        public double ProgressValue => Current is null ? 0 :
+            GuideTimeline.ProgressPercent(Current, DateTimeOffset.UtcNow);
+        public string ProgressText => Current is null ? "" :
+            $"{ProgressValue:0} % vist · slutter {Current.End.ToLocalTime():HH:mm}";
+        public bool CanRemindNext => Next is not null &&
+            Next.Start > DateTimeOffset.UtcNow && !HasReminderNext;
+        public string ReminderButtonText => HasReminderNext ? "PÅMINDELSE SAT" : "PÅMINDELSE";
+        public Brush RowBackground => IsCurrentChannel ? CurrentRowBrush : NormalRowBrush;
+        public Brush RowBorderBrush => IsCurrentChannel ? TealBrush : BorderBrushValue;
+        public Brush ChannelAccentBrush => IsCurrentChannel ? TealBrush : GoldBrush;
+        public Visibility LiveBadgeVisibility =>
+            IsLive ? Visibility.Visible : Visibility.Collapsed;
+        public Visibility CurrentBadgeVisibility =>
+            IsCurrentChannel ? Visibility.Visible : Visibility.Collapsed;
+    }
 
     private readonly List<GuideRow> _allGuideRows = new();
 
@@ -63,20 +132,29 @@ public partial class MainWindow : Window
     {
         InitializeComponent();
 
-        var favoritesFile = System.IO.Path.Combine(
+        var localDataDir = System.IO.Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-            "PhilipsRemote", "favorites.json");
-        _favorites = new FavoritesStore(favoritesFile);
+            "PhilipsRemote");
+        _favorites = new FavoritesStore(
+            System.IO.Path.Combine(localDataDir, "favorites.json"));
+        _reminders = new ReminderStore(
+            System.IO.Path.Combine(localDataDir, "reminders.json"));
+        _uiPreferences = new UiPreferencesStore(
+            System.IO.Path.Combine(localDataDir, "ui-preferences.json"));
+        _guideGridView = _uiPreferences.Current.GuideGridView;
         LoadChannelCache();
 
         // TV-guide: cache lokalt, så guiden virker ved opstart uden net;
         // frisk data hentes live fra EPGShare01-feedet i baggrunden.
-        var epgCacheFile = System.IO.Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-            "PhilipsRemote", "epg-cache.json");
+        var epgCacheFile = System.IO.Path.Combine(localDataDir, "epg-cache.json");
         _epg = new EpgService(
             new HttpClient { Timeout = TimeSpan.FromSeconds(30) }, epgCacheFile);
         GuideList.ItemsSource = _guideRows;
+        GuideGenreCombo.ItemsSource = new[] { "Alle genrer" };
+        GuideGenreCombo.SelectedIndex = 0;
+        ApplyGuideView();
+        UpdateGuideWindowButtons();
+        RenderReminders();
         _ = LoadGuideAsync();
 
         // Guidens nu/næste og TV-tilstanden (lyd/kanal ændret med den
@@ -85,8 +163,19 @@ public partial class MainWindow : Window
         {
             Interval = TimeSpan.FromSeconds(60)
         };
-        guideTimer.Tick += (_, _) => RenderGuideFromChannels();
+        guideTimer.Tick += (_, _) =>
+        {
+            RenderGuideFromChannels();
+            CheckReminders();
+        };
         guideTimer.Start();
+        var reminderTimer = new System.Windows.Threading.DispatcherTimer
+        {
+            Interval = TimeSpan.FromSeconds(10)
+        };
+        reminderTimer.Tick += (_, _) => CheckReminders();
+        reminderTimer.Start();
+        CheckReminders();
         var pollTimer = new System.Windows.Threading.DispatcherTimer
         {
             Interval = TimeSpan.FromSeconds(15)
@@ -231,24 +320,164 @@ public partial class MainWindow : Window
 
     // ---------- Hjælpere ----------
 
-    private void SetStatus(string text) =>
+    private void SetStatus(string text)
+    {
+        _lastStatusText = text;
         StatusText.Text = $"[{DateTime.Now:HH:mm:ss}] {text}";
+        UpdateMiniChannel();
+    }
+
+    private void Window_Loaded(object sender, RoutedEventArgs e)
+    {
+        if (_uiPreferences.Current.MiniMode)
+            ShowMiniMode(savePreference: false);
+    }
+
+    private void Window_Closing(object? sender, System.ComponentModel.CancelEventArgs e)
+    {
+        _closing = true;
+        if (_miniWindow is not null)
+        {
+            _miniWindow.AllowClose = true;
+            _miniWindow.Close();
+            _miniWindow = null;
+        }
+    }
+
+    // ---------- Mini-mode og hjælp ----------
+
+    private void MiniMode_Click(object sender, RoutedEventArgs e) =>
+        ShowMiniMode(savePreference: true);
+
+    private MiniWindow EnsureMiniWindow()
+    {
+        if (_miniWindow is not null) return _miniWindow;
+        _miniWindow = new MiniWindow();
+        _miniWindow.ActionRequested += async action => await MiniActionAsync(action);
+        _miniWindow.FullViewRequested += () =>
+        {
+            if (!_closing) ShowFullView(savePreference: true);
+        };
+        _miniWindow.HelpRequested += () =>
+        {
+            ShowFullView(savePreference: false);
+            HelpOverlay.Visibility = Visibility.Visible;
+        };
+        return _miniWindow;
+    }
+
+    private void ShowMiniMode(bool savePreference)
+    {
+        if (savePreference)
+        {
+            try { _uiPreferences.SetMiniMode(true); }
+            catch (Exception) { SetStatus("Mini-valget kunne ikke gemmes lokalt."); }
+        }
+        var mini = EnsureMiniWindow();
+        UpdateMiniChannel();
+        mini.Show();
+        mini.Activate();
+        Hide();
+    }
+
+    private void ShowFullView(bool savePreference)
+    {
+        if (savePreference)
+        {
+            try { _uiPreferences.SetMiniMode(false); }
+            catch (Exception) { SetStatus("Mini-valget kunne ikke gemmes lokalt."); }
+        }
+        _miniWindow?.Hide();
+        Show();
+        Activate();
+    }
+
+    private void UpdateMiniChannel()
+    {
+        _miniWindow?.SetChannel(_currentChannelDisplay, _lastStatusText);
+        var online = _connectionState == TvConnectionState.Connected;
+        _miniWindow?.SetConnection(online, online ? "ONLINE" : "OFFLINE");
+    }
+
+    private async Task MiniActionAsync(string action)
+    {
+        switch (action)
+        {
+            case "Power": await PowerAsync(); break;
+            case "ChannelUp": await ChannelUpAsync(); break;
+            case "ChannelDown": await ChannelDownAsync(); break;
+            case "VolumeUp": await VolumeUpAsync(); break;
+            case "VolumeDown": await VolumeDownAsync(); break;
+            case "Mute": await MuteAsync(); break;
+            case "CursorUp":
+            case "CursorDown":
+            case "CursorLeft":
+            case "CursorRight":
+            case "Confirm":
+            case "Back":
+            case "Home":
+                await SendNavKeyAsync(action);
+                break;
+        }
+        UpdateMiniChannel();
+    }
+
+    private void Help_Click(object sender, RoutedEventArgs e) =>
+        HelpOverlay.Visibility = HelpOverlay.Visibility == Visibility.Visible
+            ? Visibility.Collapsed : Visibility.Visible;
+
+    private void HelpClose_Click(object sender, RoutedEventArgs e) =>
+        HelpOverlay.Visibility = Visibility.Collapsed;
+
+    private bool CloseTopOverlay()
+    {
+        if (HelpOverlay.Visibility == Visibility.Visible)
+        {
+            HelpOverlay.Visibility = Visibility.Collapsed;
+            return true;
+        }
+        if (RemindersOverlay.Visibility == Visibility.Visible)
+        {
+            RemindersOverlay.Visibility = Visibility.Collapsed;
+            return true;
+        }
+        if (ProgrammeDetailsOverlay.Visibility == Visibility.Visible)
+        {
+            ProgrammeDetailsOverlay.Visibility = Visibility.Collapsed;
+            return true;
+        }
+        return false;
+    }
 
     /// <summary>Forbindelsestilstand øverst: skelner mellem ikke fundet,
     /// fundet men ikke parret (401) og forbundet.</summary>
     private enum TvConnectionState { NotFound, FoundNotPaired, Connected }
 
+    private TvConnectionState _connectionState = TvConnectionState.NotFound;
+
+    /// <summary>GRØN = online, RØD = offline — entydigt i header, TV-hero
+    /// og mini-vindue. Alt andet end forbundet er offline (rød).</summary>
     private void SetConnectionState(TvConnectionState state)
     {
-        var (text, brushKey) = state switch
+        _connectionState = state;
+        var online = state == TvConnectionState.Connected;
+        var text = state switch
         {
-            TvConnectionState.Connected => ("ONLINE", "GreenBrush"),
-            TvConnectionState.FoundNotPaired => ("FUNDET · IKKE PARRET", "YellowBrush"),
-            _ => ("IKKE FUNDET", "RedBrush"),
+            TvConnectionState.Connected => "ONLINE",
+            TvConnectionState.FoundNotPaired => "OFFLINE · FUNDET · IKKE PARRET",
+            _ => "OFFLINE · IKKE FUNDET",
         };
-        OnlineEllipse.Fill = (Brush)FindResource(brushKey);
+        var brush = (Brush)FindResource(online ? "OnlineBrush" : "OfflineBrush");
+        OnlineEllipse.Fill = brush;
         OnlineText.Text = text;
-        OnlineText.Foreground = (Brush)FindResource(brushKey);
+        OnlineText.Foreground = brush;
+        OnlinePill.BorderBrush = brush;
+        if (OnlineEllipse.Effect is System.Windows.Media.Effects.DropShadowEffect glow)
+            glow.Color = ((SolidColorBrush)brush).Color;
+        HeroOnlineEllipse.Fill = brush;
+        HeroOnlineText.Text = online ? "ONLINE" : "OFFLINE";
+        HeroOnlineText.Foreground = brush;
+        _miniWindow?.SetConnection(online, online ? "ONLINE" : "OFFLINE");
     }
 
     /// <summary>401 fra TV'et: TV'et svarer, men app'en er ikke parret.
@@ -372,6 +601,8 @@ public partial class MainWindow : Window
             _currentCcid = current?.Ccid;
             if (current is null)
             {
+                _currentPreset = 0;
+                _currentChannelDisplay = "CH – // –";
                 CurrentChannelHeaderText.Text = "CH – // –";
                 ChannelPresetText.Text = "CH –";
                 ChannelNameText.Text = "–";
@@ -379,12 +610,16 @@ public partial class MainWindow : Window
             else
             {
                 var preset = ResolvePreset(current);
+                _currentPreset = preset;
                 var presetText = preset > 0 ? preset.ToString() : "–";
                 var name = ResolveChannelName(current);
+                _currentChannelDisplay = $"CH {presetText} // {name}";
                 CurrentChannelHeaderText.Text = $"Nu: CH {presetText} // {name}";
                 ChannelPresetText.Text = $"CH {presetText}";
                 ChannelNameText.Text = name;
             }
+            UpdateMiniChannel();
+            UpdateLiveNow();
             SetConnectionState(TvConnectionState.Connected);
             TvScreenInfoText.Text = current is null
                 ? $"Live TV{(volume is not null ? $" · VOL {volume.Current}" : "")}"
@@ -513,8 +748,9 @@ public partial class MainWindow : Window
             };
             if (ch.Ccid == _currentCcid)
             {
-                button.Background = (Brush)FindResource("YellowBrush");
-                button.Foreground = new SolidColorBrush(Color.FromRgb(0x2E, 0x2A, 0x26));
+                button.Background = (Brush)FindResource("AuroraGradientBrush");
+                button.Foreground = Brushes.White;
+                button.BorderBrush = (Brush)FindResource("AuroraTealBrush");
             }
             button.Click += ChannelChip_Click;
             ChannelStripPanel.Children.Add(button);
@@ -589,7 +825,10 @@ public partial class MainWindow : Window
 
     // ---------- Strøm ----------
 
-    private async void PowerButton_Click(object sender, RoutedEventArgs e)
+    private async void PowerButton_Click(object sender, RoutedEventArgs e) =>
+        await PowerAsync();
+
+    private async Task PowerAsync()
     {
         if (_client is null) { SetStatus("TV er ikke konfigureret — brug PAR TV."); return; }
         if (_tvOn && _tvResponds)
@@ -764,8 +1003,11 @@ public partial class MainWindow : Window
     private async void Nav_Click(object sender, RoutedEventArgs e)
     {
         var key = (string)((Button)sender).Tag;
-        await RunTvAsync(c => c.SendKeyAsync(key), $"Tast {key}");
+        await SendNavKeyAsync(key);
     }
+
+    private async Task SendNavKeyAsync(string key) =>
+        await RunTvAsync(c => c.SendKeyAsync(key), $"Tast {key}");
 
     /// <summary>Cifferknap (Tag = "0"–"9"): sender Digit-tasten til TV'et.</summary>
     private async void Digit_Click(object sender, RoutedEventArgs e)
@@ -779,6 +1021,17 @@ public partial class MainWindow : Window
 
     private async void Window_PreviewKeyDown(object sender, KeyEventArgs e)
     {
+        if (e.Key == Key.F1 || e.Key == Key.OemQuestion)
+        {
+            e.Handled = true;
+            Help_Click(sender, e);
+            return;
+        }
+        if (e.Key == Key.Escape && CloseTopOverlay())
+        {
+            e.Handled = true;
+            return;
+        }
         // Tekstfelter, lister og slideren beholder deres egne taster.
         if (Keyboard.FocusedElement is TextBox or PasswordBox or ComboBox or ListViewItem or Slider) return;
         // En fokuseret knap håndterer selv Enter/mellemrum (klik).
@@ -1003,16 +1256,39 @@ public partial class MainWindow : Window
             Foreground = (Brush)FindResource("TextBrush"),
             TextWrapping = TextWrapping.Wrap
         };
-        var nowText = NowProgrammeText(ch);
+        var currentProgramme = CurrentProgrammeForChannel(ch);
         var texts = new StackPanel();
         texts.Children.Add(name);
-        if (nowText.Length > 0)
+        if (currentProgramme is not null)
+        {
+            var liveRow = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 6, 0, 0) };
+            var badge = new Border { Style = (Style)FindResource("LiveBadge") };
+            badge.Child = new TextBlock
+            {
+                Text = "● LIVE", Style = (Style)FindResource("LiveBadgeText")
+            };
+            liveRow.Children.Add(badge);
+            liveRow.Children.Add(new TextBlock
+            {
+                Text = $"{currentProgramme.Start.ToLocalTime():HH:mm}–{currentProgramme.End.ToLocalTime():HH:mm}",
+                FontSize = 11, Foreground = (Brush)FindResource("AuroraTealBrush"),
+                FontWeight = FontWeights.SemiBold, Margin = new Thickness(7, 0, 0, 0),
+                VerticalAlignment = VerticalAlignment.Center
+            });
+            texts.Children.Add(liveRow);
             texts.Children.Add(new TextBlock
             {
-                Text = nowText, FontSize = 12,
-                Foreground = (Brush)FindResource("DimBrush"),
-                TextWrapping = TextWrapping.Wrap
+                Text = currentProgramme.Title, FontSize = 12.5,
+                Foreground = (Brush)FindResource("MutedBrush"),
+                TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 5, 0, 0)
             });
+            texts.Children.Add(new ProgressBar
+            {
+                Height = 5, Minimum = 0, Maximum = 100,
+                Value = GuideTimeline.ProgressPercent(currentProgramme, DateTimeOffset.UtcNow),
+                Margin = new Thickness(0, 7, 0, 0)
+            });
+        }
 
         var star = new Button
         {
@@ -1044,10 +1320,10 @@ public partial class MainWindow : Window
             Padding = new Thickness(12, 10, 12, 10),
             CornerRadius = new CornerRadius(12),
             BorderThickness = new Thickness(isCurrent ? 3 : 1),
-            BorderBrush = (Brush)FindResource(isCurrent ? "YellowBrush" : "DimBrush"),
+            BorderBrush = (Brush)FindResource(isCurrent ? "AuroraTealBrush" : "DimBrush"),
             Background = new SolidColorBrush(isCurrent
-                ? Color.FromRgb(0x4A, 0x3F, 0x2A)
-                : Color.FromRgb(0x3A, 0x34, 0x2E)),
+                ? Color.FromRgb(0x2E, 0x2E, 0x30)
+                : Color.FromRgb(0x1A, 0x1A, 0x1C)),
             Cursor = System.Windows.Input.Cursors.Hand,
             ToolTip = isCurrent ? "Aktuel kanal" : "Klik for at stille ind"
         };
@@ -1055,15 +1331,14 @@ public partial class MainWindow : Window
         return card;
     }
 
-    private string NowProgrammeText(Channel ch)
+    private EpgProgramme? CurrentProgrammeForChannel(Channel ch)
     {
-        if (_guide is null) return "";
+        if (_guide is null) return null;
         var matched = _channelsFromTv
             ? EpgChannelMatcher.Match(ch.Name)
             : EpgChannels.ByNumber(ch.Preset);
-        if (matched is null) return "";
-        var current = _guide.NowNext(matched.Number, DateTimeOffset.UtcNow).Current;
-        return current is null ? "" : $"Nu: {current.Title}";
+        return matched is null ? null :
+            _guide.NowNext(matched.Number, DateTimeOffset.UtcNow).Current;
     }
 
     private void ToggleFavorite(Channel channel)
@@ -1174,15 +1449,16 @@ public partial class MainWindow : Window
     {
         _guide = guide;
         _guideFromCache = fromCache;
+        _guideAutoScrollPending = true;
         RenderGuideFromChannels();
-        RenderChannelCards(); // nu-udsendelse på kanalkortene
+        RenderChannelCards(); // LIVE-badge og fremdrift på kanalkortene
     }
 
     /// <summary>
     /// TV-guiden bygges på TV'ets egne kanaler i preset-rækkefølge, hver
     /// matchet mod EPG-feedet via normaliseret navn. Kun uden TV-liste
     /// (fallback) vises YouSee-fuldpakken. Kanaler uden feed-match vises
-    /// ærligt uden programdata.
+    /// ærligt uden programdata — der opfindes aldrig programmer.
     /// </summary>
     private void RenderGuideFromChannels()
     {
@@ -1202,23 +1478,23 @@ public partial class MainWindow : Window
                 var numberText = tvChannel.Preset > 0 ? tvChannel.Preset.ToString() : "—";
                 if (epgChannel is null)
                 {
-                    _allGuideRows.Add(new GuideRow(numberText, tvChannel.Preset, tvChannel.Name,
-                        "Ingen guide-data (kanalen findes ikke i EPG-feedet)", "", tvChannel.Ccid));
+                    _allGuideRows.Add(CreateGuideRow(numberText, tvChannel.Preset,
+                        tvChannel.Name, tvChannel.Ccid, tvChannel, null,
+                        Array.Empty<EpgProgramme>(), now,
+                        "Ingen guide-data (kanalen findes ikke i EPG-feedet)"));
                     continue;
                 }
                 matched++;
-                var nowNext = guide.NowNext(epgChannel.Number, now);
-                if (nowNext.Current is null && nowNext.Next is null)
-                {
-                    _allGuideRows.Add(new GuideRow(numberText, tvChannel.Preset, tvChannel.Name,
-                        "Ingen guide-data i feedet", "", tvChannel.Ccid));
-                    continue;
-                }
-                withData++;
-                _allGuideRows.Add(new GuideRow(numberText, tvChannel.Preset, tvChannel.Name,
-                    FormatProgramme(nowNext.Current), FormatProgramme(nowNext.Next), tvChannel.Ccid));
+                var programmes = guide.ForChannel(epgChannel.Number);
+                var row = CreateGuideRow(numberText, tvChannel.Preset, tvChannel.Name,
+                    tvChannel.Ccid, tvChannel, epgChannel.Number, programmes, now,
+                    "Ingen guide-data i feedet");
+                if (row.Current is not null || row.Next is not null) withData++;
+                _allGuideRows.Add(row);
             }
+            UpdateGuideGenres();
             ApplyGuideFilter();
+            UpdateLiveNow();
             var fetched = guide.FetchedAt.ToLocalTime();
             var covers = guide.CoversUntil?.ToLocalTime();
             GuideSrcText.Text =
@@ -1232,17 +1508,13 @@ public partial class MainWindow : Window
         foreach (var channel in EpgChannels.All)
         {
             var numberText = channel.Number > 0 ? channel.Number.ToString() : "—";
-            var nowNext = guide.NowNext(channel.Number, now);
-            if (nowNext.Current is null && nowNext.Next is null)
-            {
-                _allGuideRows.Add(new GuideRow(numberText, channel.Preset, channel.Name,
-                    "Ingen guide-data i feedet", ""));
-                continue;
-            }
-            _allGuideRows.Add(new GuideRow(numberText, channel.Preset, channel.Name,
-                FormatProgramme(nowNext.Current), FormatProgramme(nowNext.Next)));
+            var programmes = guide.ForChannel(channel.Number);
+            _allGuideRows.Add(CreateGuideRow(numberText, channel.Preset, channel.Name,
+                0, null, channel.Number, programmes, now, "Ingen guide-data i feedet"));
         }
+        UpdateGuideGenres();
         ApplyGuideFilter();
+        UpdateLiveNow();
 
         var fetchedAt = guide.FetchedAt.ToLocalTime();
         var coversUntil = guide.CoversUntil?.ToLocalTime();
@@ -1253,24 +1525,83 @@ public partial class MainWindow : Window
             " · TV 2 Regionerne, nabo-kanalen og Ekstrakanalen har ingen programmer i feedet";
     }
 
+    private GuideRow CreateGuideRow(
+        string numberText, int? preset, string name, int ccid, Channel? tvChannel,
+        int? epgNumber, IReadOnlyList<EpgProgramme> programmes, DateTimeOffset now,
+        string noDataText)
+    {
+        EpgProgramme? current = null;
+        EpgProgramme? next = null;
+        foreach (var programme in programmes)
+        {
+            if (programme.IsOnAt(now)) current = programme;
+            else if (programme.Start > now) { next = programme; break; }
+        }
+        var isCurrent = (ccid != 0 && ccid == _currentCcid) ||
+                        (ccid == 0 && preset is > 0 && preset == _currentPreset);
+        return new GuideRow(
+            numberText, preset, name,
+            current is null ? noDataText : FormatProgramme(current),
+            FormatProgramme(next), ccid, tvChannel, epgNumber, programmes,
+            current, next, isCurrent,
+            next is not null && HasReminder(name, preset, ccid, next, now));
+    }
+
+    private void UpdateGuideGenres()
+    {
+        if (GuideGenreCombo is null) return;
+        var selected = GuideGenreCombo.SelectedItem as string;
+        var genres = new List<string> { "Alle genrer" };
+        genres.AddRange(GuideTimeline.Genres(
+            _allGuideRows.SelectMany(row => row.AllProgrammes)));
+        _updatingGuideGenres = true;
+        try
+        {
+            GuideGenreCombo.ItemsSource = genres;
+            GuideGenreCombo.SelectedItem =
+                selected is not null && genres.Contains(selected) ? selected : "Alle genrer";
+        }
+        finally
+        {
+            _updatingGuideGenres = false;
+        }
+    }
+
+    private string? SelectedGenre =>
+        GuideGenreCombo?.SelectedItem as string is { } genre &&
+        !string.Equals(genre, "Alle genrer", StringComparison.OrdinalIgnoreCase)
+            ? genre : null;
+
     private void ApplyGuideFilter()
     {
+        if (GuideSearchText is null) return;
         var query = GuideSearchText.Text.Trim();
+        var genre = SelectedGenre;
         _guideRows.Clear();
         foreach (var row in _allGuideRows)
         {
-            if (query.Length > 0 &&
-                !row.Name.Contains(query, StringComparison.OrdinalIgnoreCase) &&
-                !row.NowText.Contains(query, StringComparison.OrdinalIgnoreCase) &&
-                !row.NextText.Contains(query, StringComparison.OrdinalIgnoreCase) &&
-                !row.NumberText.Equals(query, StringComparison.OrdinalIgnoreCase))
-                continue;
-            _guideRows.Add(row);
+            var channelMatches = query.Length == 0 ||
+                row.Name.Contains(query, StringComparison.OrdinalIgnoreCase) ||
+                row.NumberText.Equals(query, StringComparison.OrdinalIgnoreCase);
+            var programmeMatches = row.AllProgrammes.Any(programme =>
+                GuideTimeline.Matches(programme, query, genre));
+            var textMatches = genre is null && query.Length > 0 &&
+                (row.NowText.Contains(query, StringComparison.OrdinalIgnoreCase) ||
+                 row.NextText.Contains(query, StringComparison.OrdinalIgnoreCase));
+            if ((genre is null && (channelMatches || programmeMatches || textMatches)) ||
+                (genre is not null && programmeMatches))
+                _guideRows.Add(row);
         }
+        RenderGuideGrid(_guideRows.ToList());
     }
 
     private void GuideSearchText_TextChanged(object sender, TextChangedEventArgs e) =>
         ApplyGuideFilter();
+
+    private void GuideGenreCombo_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (!_updatingGuideGenres) ApplyGuideFilter();
+    }
 
     private static string FormatProgramme(EpgProgramme? programme)
     {
@@ -1281,17 +1612,619 @@ public partial class MainWindow : Window
         return $"{start:HH:mm}–{end:HH:mm} · {programme.Title}";
     }
 
+    // ---------- Guide-visning og tidsvindue ----------
+
+    private void GuideGridView_Click(object sender, RoutedEventArgs e)
+    {
+        _guideGridView = true;
+        SaveGuideViewPreference();
+        ApplyGuideView();
+        _guideAutoScrollPending = true;
+        RenderGuideGrid(_guideRows.ToList());
+    }
+
+    private void GuideListView_Click(object sender, RoutedEventArgs e)
+    {
+        _guideGridView = false;
+        SaveGuideViewPreference();
+        ApplyGuideView();
+    }
+
+    private void SaveGuideViewPreference()
+    {
+        try { _uiPreferences.SetGuideGridView(_guideGridView); }
+        catch (Exception) { SetStatus("Guide-valget kunne ikke gemmes lokalt."); }
+    }
+
+    private void ApplyGuideView()
+    {
+        GuideGridPanel.Visibility = _guideGridView ? Visibility.Visible : Visibility.Collapsed;
+        GuideList.Visibility = _guideGridView ? Visibility.Collapsed : Visibility.Visible;
+        GuideGridViewButton.Style = (Style)FindResource(
+            _guideGridView ? "SegmentButtonActive" : "SegmentButton");
+        GuideListViewButton.Style = (Style)FindResource(
+            _guideGridView ? "SegmentButton" : "SegmentButtonActive");
+    }
+
+    private void GuideWindow_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not Button { Tag: string tag } ||
+            !Enum.TryParse<GuideWindowKind>(tag, out var kind)) return;
+        _guideWindowKind = kind;
+        _guideWindowCustom = false;
+        _guideWindow = GuideTimeline.WindowFor(kind, DateTimeOffset.Now);
+        _guideAutoScrollPending = true;
+        UpdateGuideWindowButtons();
+        RenderGuideGrid(_guideRows.ToList());
+    }
+
+    private void GuideShift_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not Button { Tag: string tag } ||
+            !double.TryParse(tag, out var hours)) return;
+        _guideWindow = GuideTimeline.Shift(_guideWindow, TimeSpan.FromHours(hours));
+        _guideWindowCustom = true;
+        _guideAutoScrollPending = true;
+        UpdateGuideWindowButtons();
+        RenderGuideGrid(_guideRows.ToList());
+    }
+
+    private void UpdateGuideWindowButtons()
+    {
+        GuideNowButton.Style = (Style)FindResource(
+            !_guideWindowCustom && _guideWindowKind == GuideWindowKind.Now
+                ? "SegmentButtonActive" : "SegmentButton");
+        GuideEveningButton.Style = (Style)FindResource(
+            !_guideWindowCustom && _guideWindowKind == GuideWindowKind.Evening
+                ? "SegmentButtonActive" : "SegmentButton");
+        GuideTomorrowButton.Style = (Style)FindResource(
+            !_guideWindowCustom && _guideWindowKind == GuideWindowKind.TomorrowEvening
+                ? "SegmentButtonActive" : "SegmentButton");
+        var start = _guideWindow.Start;
+        var end = _guideWindow.End;
+        GuideWindowText.Text = start.Date == end.Date
+            ? $"{start:ddd dd. MMM} · {start:HH:mm}–{end:HH:mm}"
+            : $"{start:ddd dd. MMM HH:mm} – {end:ddd dd. MMM HH:mm}";
+    }
+
+    private void GuideTimelineScroll_ScrollChanged(object sender, ScrollChangedEventArgs e)
+    {
+        if (_syncingGuideScroll) return;
+        _syncingGuideScroll = true;
+        try
+        {
+            GuideTimeScroll.ScrollToHorizontalOffset(e.HorizontalOffset);
+            GuideChannelScroll.ScrollToVerticalOffset(e.VerticalOffset);
+        }
+        finally
+        {
+            _syncingGuideScroll = false;
+        }
+    }
+
+    // ---------- Tidslinje-gitter ----------
+
+    private void RenderGuideGrid(IReadOnlyList<GuideRow> rows)
+    {
+        if (GuideTimelineCanvas is null || GuideTimeCanvas is null ||
+            GuideChannelRows is null) return;
+
+        const double pixelsPerMinute = 3.2;
+        const double rowHeight = 58;
+        var width = GuideTimeline.WidthForDuration(_guideWindow.Duration, pixelsPerMinute);
+        var height = Math.Max(rowHeight, rows.Count * rowHeight);
+        var now = DateTimeOffset.UtcNow;
+        var query = GuideSearchText?.Text.Trim() ?? "";
+        var genre = SelectedGenre;
+        var reminderIds = _reminders.Reminders.Select(r => r.Id).ToHashSet(StringComparer.Ordinal);
+
+        GuideTimeCanvas.Children.Clear();
+        GuideTimelineCanvas.Children.Clear();
+        GuideChannelRows.Children.Clear();
+        GuideTimeCanvas.Width = width;
+        GuideTimelineCanvas.Width = width;
+        GuideTimelineCanvas.Height = height;
+        GuideGridEmptyText.Visibility = rows.Count == 0 ||
+            rows.All(row => row.AllProgrammes.Count == 0)
+            ? Visibility.Visible : Visibility.Collapsed;
+
+        // Tidslinjal hver halve time; hele timer fremhæves.
+        for (var tick = _guideWindow.Start; tick <= _guideWindow.End;
+             tick = tick.AddMinutes(30))
+        {
+            var x = GuideTimeline.XForTime(_guideWindow, tick, pixelsPerMinute);
+            var hour = tick.Minute == 0;
+            var line = new Rectangle
+            {
+                Width = hour ? 1.4 : 1,
+                Height = height,
+                Fill = new SolidColorBrush(hour
+                    ? Color.FromRgb(0x3A, 0x3A, 0x3E)
+                    : Color.FromRgb(0x26, 0x26, 0x2A)),
+                IsHitTestVisible = false
+            };
+            Canvas.SetLeft(line, x);
+            Canvas.SetTop(line, 0);
+            GuideTimelineCanvas.Children.Add(line);
+
+            var label = new TextBlock
+            {
+                Text = tick.ToString("HH:mm"),
+                Foreground = (Brush)FindResource(hour ? "AuroraTealBrush" : "DimBrush"),
+                FontSize = hour ? 12 : 10.5,
+                FontWeight = hour ? FontWeights.Bold : FontWeights.Normal,
+                IsHitTestVisible = false
+            };
+            Canvas.SetLeft(label, Math.Min(x + 6, Math.Max(0, width - 42)));
+            Canvas.SetTop(label, 11);
+            GuideTimeCanvas.Children.Add(label);
+        }
+
+        for (var i = 0; i < rows.Count; i++)
+        {
+            var row = rows[i];
+            var top = i * rowHeight;
+
+            var rowBackground = new Rectangle
+            {
+                Width = width,
+                Height = rowHeight,
+                Fill = new SolidColorBrush(row.IsCurrentChannel
+                    ? Color.FromArgb(0x66, 0x16, 0x2A, 0x52)
+                    : i % 2 == 0
+                        ? Color.FromArgb(0x22, 0x10, 0x1B, 0x33)
+                        : Colors.Transparent),
+                IsHitTestVisible = false
+            };
+            Canvas.SetLeft(rowBackground, 0);
+            Canvas.SetTop(rowBackground, top);
+            GuideTimelineCanvas.Children.Add(rowBackground);
+
+            GuideChannelRows.Children.Add(BuildGuideChannelCell(row, rowHeight));
+
+            foreach (var programme in row.AllProgrammes)
+            {
+                var bounds = GuideTimeline.BlockBounds(_guideWindow, programme, pixelsPerMinute);
+                if (bounds is null) continue;
+                var (left, blockWidth) = bounds.Value;
+                var visualWidth = Math.Max(10, blockWidth - 3);
+                var isLive = programme.IsOnAt(now);
+                var matches = GuideTimeline.Matches(programme, query, genre);
+                var reminder = ProgrammeReminder.TryCreate(
+                    row.Name, row.Preset, row.Ccid, programme, now);
+                var hasReminder = reminder is not null && reminderIds.Contains(reminder.Id);
+
+                var content = new StackPanel { Margin = new Thickness(9, 6, 8, 5) };
+                if (visualWidth >= 92)
+                {
+                    var meta = new StackPanel { Orientation = Orientation.Horizontal };
+                    if (isLive)
+                    {
+                        var badge = new Border { Style = (Style)FindResource("LiveBadge") };
+                        badge.Child = new TextBlock
+                        {
+                            Text = "● LIVE", Style = (Style)FindResource("LiveBadgeText")
+                        };
+                        meta.Children.Add(badge);
+                    }
+                    meta.Children.Add(new TextBlock
+                    {
+                        Text = $"{programme.Start.ToLocalTime():HH:mm}–{programme.End.ToLocalTime():HH:mm}" +
+                               (hasReminder ? "  ·  PÅMINDELSE" : ""),
+                        Foreground = (Brush)FindResource(isLive ? "AuroraTealBrush" : "MutedBrush"),
+                        FontSize = 10.5, FontWeight = FontWeights.SemiBold,
+                        Margin = new Thickness(isLive ? 6 : 0, 0, 0, 0),
+                        VerticalAlignment = VerticalAlignment.Center,
+                        TextTrimming = TextTrimming.CharacterEllipsis
+                    });
+                    content.Children.Add(meta);
+                }
+                content.Children.Add(new TextBlock
+                {
+                    Text = programme.Title,
+                    Foreground = Brushes.White,
+                    FontSize = visualWidth >= 92 ? 13 : 11.5,
+                    FontWeight = FontWeights.SemiBold,
+                    TextWrapping = TextWrapping.NoWrap,
+                    TextTrimming = TextTrimming.CharacterEllipsis,
+                    Margin = new Thickness(0, visualWidth >= 92 ? 3 : 8, 0, 0)
+                });
+                if (isLive && visualWidth >= 64)
+                {
+                    content.Children.Add(new ProgressBar
+                    {
+                        Height = 4, Minimum = 0, Maximum = 100,
+                        Value = GuideTimeline.ProgressPercent(programme, now),
+                        Margin = new Thickness(0, 5, 0, 0)
+                    });
+                }
+
+                var block = new Border
+                {
+                    Width = visualWidth,
+                    Height = rowHeight - 8,
+                    Child = content,
+                    CornerRadius = new CornerRadius(13),
+                    BorderThickness = new Thickness(isLive || row.IsCurrentChannel ? 1.6 : 1),
+                    BorderBrush = (Brush)FindResource(isLive
+                        ? "LiveBrush"
+                        : hasReminder ? "YellowBrush" : "PanelBorderBrush"),
+                    Background = isLive
+                        ? (Brush)FindResource("LiveGradientBrush")
+                        : programme.End <= now
+                            ? new SolidColorBrush(Color.FromRgb(0x10, 0x10, 0x12))
+                            : new SolidColorBrush(Color.FromRgb(0x23, 0x23, 0x26)),
+                    Opacity = matches ? 1 : 0.20,
+                    Cursor = System.Windows.Input.Cursors.Hand,
+                    ToolTip = $"{row.Name} · {programme.Start.ToLocalTime():HH:mm}–" +
+                              $"{programme.End.ToLocalTime():HH:mm} · {programme.Title}"
+                };
+                var capturedRow = row;
+                var capturedProgramme = programme;
+                block.MouseLeftButtonUp += (_, _) =>
+                    OpenProgrammeDetails(capturedRow, capturedProgramme);
+                Canvas.SetLeft(block, left + 1.5);
+                Canvas.SetTop(block, top + 4);
+                GuideTimelineCanvas.Children.Add(block);
+            }
+        }
+
+        // Nu-linje oven på blokkene, med tydeligt NU-label i tidslinjalen.
+        var nowX = GuideTimeline.NowLineX(_guideWindow, DateTimeOffset.Now, pixelsPerMinute);
+        if (nowX is not null)
+        {
+            var nowLine = new Rectangle
+            {
+                Width = 3,
+                Height = height,
+                Fill = (Brush)FindResource("LiveBrush"),
+                IsHitTestVisible = false,
+                Effect = new System.Windows.Media.Effects.DropShadowEffect
+                {
+                    BlurRadius = 12, ShadowDepth = 0, Opacity = 0.8,
+                    Color = Color.FromRgb(0xFF, 0x5C, 0x6C)
+                }
+            };
+            Canvas.SetLeft(nowLine, nowX.Value - 1.5);
+            Canvas.SetTop(nowLine, 0);
+            GuideTimelineCanvas.Children.Add(nowLine);
+
+            var nowLabel = new Border
+            {
+                Style = (Style)FindResource("LiveBadge"),
+                Child = new TextBlock
+                {
+                    Text = $"NU {DateTime.Now:HH:mm}",
+                    Style = (Style)FindResource("LiveBadgeText")
+                },
+                IsHitTestVisible = false
+            };
+            Canvas.SetLeft(nowLabel, Math.Clamp(nowX.Value - 34, 2, Math.Max(2, width - 76)));
+            Canvas.SetTop(nowLabel, 8);
+            GuideTimeCanvas.Children.Add(nowLabel);
+        }
+
+        if (_guideAutoScrollPending && _guideGridView)
+        {
+            _guideAutoScrollPending = false;
+            Dispatcher.BeginInvoke(new Action(() =>
+            {
+                if (nowX is not null)
+                    GuideTimelineScroll.ScrollToHorizontalOffset(
+                        Math.Max(0, nowX.Value - 190));
+                var currentIndex = rows.ToList().FindIndex(row => row.IsCurrentChannel);
+                if (currentIndex > 2)
+                    GuideTimelineScroll.ScrollToVerticalOffset((currentIndex - 1) * rowHeight);
+            }), System.Windows.Threading.DispatcherPriority.Background);
+        }
+    }
+
+    private Border BuildGuideChannelCell(GuideRow row, double rowHeight)
+    {
+        var grid = new Grid();
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(5) });
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(46) });
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+
+        var accent = new Border
+        {
+            Background = row.IsCurrentChannel
+                ? (Brush)FindResource("AuroraGradientBrush")
+                : Brushes.Transparent
+        };
+        Grid.SetColumn(accent, 0);
+        grid.Children.Add(accent);
+
+        var number = new TextBlock
+        {
+            Text = row.NumberText,
+            Foreground = row.ChannelAccentBrush,
+            FontSize = 19, FontWeight = FontWeights.Bold,
+            VerticalAlignment = VerticalAlignment.Center,
+            Margin = new Thickness(10, 0, 4, 0)
+        };
+        Grid.SetColumn(number, 1);
+        grid.Children.Add(number);
+
+        var texts = new StackPanel
+        {
+            VerticalAlignment = VerticalAlignment.Center,
+            Margin = new Thickness(2, 0, 10, 0)
+        };
+        texts.Children.Add(new TextBlock
+        {
+            Text = row.Name,
+            Foreground = Brushes.White,
+            FontSize = 13.5, FontWeight = FontWeights.SemiBold,
+            TextWrapping = TextWrapping.NoWrap,
+            TextTrimming = TextTrimming.CharacterEllipsis
+        });
+        texts.Children.Add(new TextBlock
+        {
+            Text = row.Current is not null
+                ? $"● LIVE · {row.Current.Title}"
+                : row.Next is not null
+                    ? $"Næste {row.Next.Start.ToLocalTime():HH:mm} · {row.Next.Title}"
+                    : "Ingen guide-data",
+            Foreground = (Brush)FindResource(row.Current is not null ? "LiveBrush" : "DimBrush"),
+            FontSize = 10.5,
+            TextWrapping = TextWrapping.NoWrap,
+            TextTrimming = TextTrimming.CharacterEllipsis,
+            Margin = new Thickness(0, 3, 0, 0)
+        });
+        Grid.SetColumn(texts, 2);
+        grid.Children.Add(texts);
+
+        return new Border
+        {
+            Height = rowHeight,
+            Child = grid,
+            Background = row.IsCurrentChannel
+                ? new SolidColorBrush(Color.FromRgb(0x2C, 0x2C, 0x2E))
+                : Brushes.Transparent,
+            BorderBrush = new SolidColorBrush(Color.FromRgb(0x2A, 0x2A, 0x2E)),
+            BorderThickness = new Thickness(0, 0, 0, 1),
+            ToolTip = row.IsCurrentChannel ? "Aktuel kanal" : row.Name
+        };
+    }
+
+    private void UpdateLiveNow()
+    {
+        if (LiveNowText is null) return;
+        var row = _allGuideRows.FirstOrDefault(r => r.IsCurrentChannel);
+        if (row?.Current is null)
+        {
+            LiveNowBadge.Visibility = Visibility.Collapsed;
+            LiveNowProgress.Visibility = Visibility.Collapsed;
+            LiveNowText.Text = "";
+            return;
+        }
+        LiveNowBadge.Visibility = Visibility.Visible;
+        LiveNowProgress.Visibility = Visibility.Visible;
+        LiveNowProgress.Value =
+            GuideTimeline.ProgressPercent(row.Current, DateTimeOffset.UtcNow);
+        LiveNowText.Text =
+            $"{row.Current.Title} · {row.Current.Start.ToLocalTime():HH:mm}–{row.Current.End.ToLocalTime():HH:mm}";
+    }
+
+    // ---------- Programdetaljer og påmindelser ----------
+
+    private void GuideDetails_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not FrameworkElement { DataContext: GuideRow row }) return;
+        var programme = row.Current ?? row.Next;
+        if (programme is null)
+            SetStatus($"{row.Name} har ingen guide-data at vise.");
+        else
+            OpenProgrammeDetails(row, programme);
+    }
+
+    private void OpenProgrammeDetails(GuideRow row, EpgProgramme programme)
+    {
+        _detailsRow = row;
+        _detailsProgramme = programme;
+        var now = DateTimeOffset.UtcNow;
+        var isLive = programme.IsOnAt(now);
+        DetailsChannelText.Text =
+            $"{row.NumberText} · {row.Name}" + (row.IsCurrentChannel ? " · AKTUEL KANAL" : "");
+        DetailsTitleText.Text = programme.Title;
+        DetailsTimeText.Text =
+            $"{programme.Start.ToLocalTime():ddd dd. MMM 'kl.' HH:mm}–{programme.End.ToLocalTime():HH:mm}";
+        DetailsCategoryText.Text = string.IsNullOrWhiteSpace(programme.Category)
+            ? "" : programme.Category;
+        DetailsLiveBadge.Visibility = isLive ? Visibility.Visible : Visibility.Collapsed;
+        DetailsProgress.Visibility = isLive ? Visibility.Visible : Visibility.Collapsed;
+        DetailsProgress.Value = GuideTimeline.ProgressPercent(programme, now);
+        var description = string.Join("\n\n",
+            new[] { programme.SubTitle, programme.Description }
+                .Where(text => !string.IsNullOrWhiteSpace(text)));
+        DetailsDescriptionText.Text = description.Length > 0
+            ? description
+            : "Ingen beskrivelse i guide-data for dette program.";
+        var hasReminder = HasReminder(row.Name, row.Preset, row.Ccid, programme, now);
+        DetailsReminderButton.IsEnabled = programme.Start > now && !hasReminder;
+        DetailsReminderButton.Content = hasReminder
+            ? "PÅMINDELSE SAT"
+            : programme.Start <= now ? "PROGRAMMET ER STARTET" : "SÆT PÅMINDELSE";
+        DetailsTuneButton.IsEnabled = row.Ccid != 0 || row.Preset is > 0;
+        ProgrammeDetailsOverlay.Visibility = Visibility.Visible;
+    }
+
+    private void DetailsClose_Click(object sender, RoutedEventArgs e) =>
+        ProgrammeDetailsOverlay.Visibility = Visibility.Collapsed;
+
+    private async void DetailsTune_Click(object sender, RoutedEventArgs e)
+    {
+        if (_detailsRow is null) return;
+        ProgrammeDetailsOverlay.Visibility = Visibility.Collapsed;
+        await TuneGuideRowAsync(_detailsRow);
+    }
+
+    private void DetailsReminder_Click(object sender, RoutedEventArgs e)
+    {
+        if (_detailsRow is null || _detailsProgramme is null) return;
+        if (AddReminder(_detailsRow, _detailsProgramme))
+            OpenProgrammeDetails(_detailsRow, _detailsProgramme);
+    }
+
+    private void GuideReminder_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not FrameworkElement { DataContext: GuideRow row }) return;
+        if (row.Next is null)
+        {
+            SetStatus($"{row.Name} har ikke et kommende program at sætte påmindelse på.");
+            return;
+        }
+        AddReminder(row, row.Next);
+    }
+
+    private bool HasReminder(string channelName, int? preset, int ccid,
+                             EpgProgramme programme, DateTimeOffset now)
+    {
+        var candidate = ProgrammeReminder.TryCreate(channelName, preset, ccid, programme, now);
+        return candidate is not null &&
+               _reminders.Reminders.Any(r => r.Id == candidate.Id);
+    }
+
+    private bool AddReminder(GuideRow row, EpgProgramme programme)
+    {
+        var reminder = ProgrammeReminder.TryCreate(
+            row.Name, row.Preset, row.Ccid, programme, DateTimeOffset.UtcNow);
+        if (reminder is null)
+        {
+            SetStatus("Programmet er allerede startet, så der kan ikke sættes påmindelse.");
+            return false;
+        }
+        try
+        {
+            if (!_reminders.Add(reminder))
+            {
+                SetStatus($"Der er allerede en påmindelse til {programme.Title}.");
+                return false;
+            }
+        }
+        catch (Exception)
+        {
+            SetStatus("Påmindelsen kunne ikke gemmes lokalt.");
+            return false;
+        }
+        RenderReminders();
+        RenderGuideFromChannels();
+        SetStatus($"Påmindelse sat: {programme.Title} på {row.Name} " +
+                  $"kl. {programme.Start.ToLocalTime():HH:mm}.");
+        return true;
+    }
+
+    private void Reminders_Click(object sender, RoutedEventArgs e)
+    {
+        RenderReminders();
+        RemindersOverlay.Visibility = Visibility.Visible;
+    }
+
+    private void RemindersClose_Click(object sender, RoutedEventArgs e) =>
+        RemindersOverlay.Visibility = Visibility.Collapsed;
+
+    private void RenderReminders()
+    {
+        if (RemindersList is null) return;
+        var reminders = _reminders.Reminders;
+        RemindersList.ItemsSource = reminders;
+        RemindersEmptyText.Visibility = reminders.Count == 0
+            ? Visibility.Visible : Visibility.Collapsed;
+        RemindersButton.Content = $"PÅMINDELSER ({reminders.Count})";
+    }
+
+    private void ReminderDelete_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not Button { Tag: string id }) return;
+        try
+        {
+            if (_reminders.Remove(id))
+                SetStatus("Påmindelsen er slettet.");
+        }
+        catch (Exception)
+        {
+            SetStatus("Påmindelsen kunne ikke slettes lokalt.");
+        }
+        RenderReminders();
+        RenderGuideFromChannels();
+    }
+
+    private void CheckReminders()
+    {
+        IReadOnlyList<ProgrammeReminder> due;
+        try
+        {
+            due = _reminders.TakeDue(DateTimeOffset.UtcNow);
+        }
+        catch (Exception)
+        {
+            return;
+        }
+        if (due.Count == 0) return;
+        foreach (var reminder in due)
+            _reminderQueue.Enqueue(reminder);
+        RenderReminders();
+        RenderGuideFromChannels();
+        ShowNextReminderToast();
+    }
+
+    private void ShowNextReminderToast()
+    {
+        if (_activeReminderToast is not null || _reminderQueue.Count == 0) return;
+        _activeReminderToast = _reminderQueue.Dequeue();
+        ReminderToastTitle.Text = _activeReminderToast.Title;
+        ReminderToastText.Text =
+            $"{_activeReminderToast.ChannelName} · startede kl. " +
+            $"{_activeReminderToast.Start.ToLocalTime():HH:mm} · slutter kl. " +
+            $"{_activeReminderToast.End.ToLocalTime():HH:mm}";
+        if (!IsVisible)
+            ShowFullView(savePreference: false);
+        ReminderToast.Visibility = Visibility.Visible;
+        SetStatus($"Påmindelse: {_activeReminderToast.Title} starter nu på " +
+                  $"{_activeReminderToast.ChannelName}.");
+    }
+
+    private async void ReminderToastTune_Click(object sender, RoutedEventArgs e)
+    {
+        var reminder = _activeReminderToast;
+        _activeReminderToast = null;
+        ReminderToast.Visibility = Visibility.Collapsed;
+        if (reminder is not null)
+        {
+            var channel = _allChannels.FirstOrDefault(c =>
+                              reminder.Ccid != 0 && c.Ccid == reminder.Ccid)
+                          ?? _allChannels.FirstOrDefault(c => c.Preset == reminder.Preset)
+                          ?? new Channel(reminder.Ccid, reminder.Preset ?? 0,
+                                         reminder.ChannelName);
+            await TuneChannelAsync(channel);
+        }
+        ShowNextReminderToast();
+    }
+
+    private void ReminderToastClose_Click(object sender, RoutedEventArgs e)
+    {
+        _activeReminderToast = null;
+        ReminderToast.Visibility = Visibility.Collapsed;
+        ShowNextReminderToast();
+    }
+
     private async void GuideList_DoubleClick(object sender, MouseButtonEventArgs e)
     {
-        if (GuideList.SelectedItem is not GuideRow row)
-            return;
+        if (GuideList.SelectedItem is GuideRow row)
+            await TuneGuideRowAsync(row);
+    }
+
+    private async Task TuneGuideRowAsync(GuideRow row)
+    {
         if (row.Preset is null)
         {
             SetStatus($"{row.Name} er ikke en af TV'ets preset-kanaler — guiden viser den, " +
                       "men der kan ikke stilles ind på den herfra.");
             return;
         }
-        var channel = _allChannels.FirstOrDefault(c => row.Ccid != 0 && c.Ccid == row.Ccid)
+        var channel = row.TvChannel
+                      ?? _allChannels.FirstOrDefault(c => row.Ccid != 0 && c.Ccid == row.Ccid)
                       ?? _allChannels.FirstOrDefault(c => c.Preset == row.Preset);
         if (channel is not null)
             await TuneChannelAsync(channel);
@@ -1401,6 +2334,7 @@ public partial class MainWindow : Window
             if (power is not null) _ambilightOn = power.Value;
             var current = await _client.GetAmbilightConfigurationAsync();
             AmbiTelePower.Text = _ambilightOn ? "Tændt" : "Slukket";
+            AmbiTelePower.Foreground = (Brush)FindResource(_ambilightOn ? "OnlineBrush" : "OfflineBrush");
             AmbiTeleStyle.Text = current.StyleName ?? "–";
             AmbiTeleSetting.Text = current.MenuSetting ?? "–";
             if (current.MenuSetting is not null) _ambiSetting = current.MenuSetting;

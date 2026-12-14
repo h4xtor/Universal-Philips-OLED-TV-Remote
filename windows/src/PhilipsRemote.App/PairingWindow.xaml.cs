@@ -1,4 +1,5 @@
 using System.Windows;
+using System.Windows.Media;
 using PhilipsRemote.Core.Config;
 using PhilipsRemote.Core.JointSpace;
 using PhilipsRemote.Core.Network;
@@ -6,7 +7,7 @@ using PhilipsRemote.Core.Network;
 namespace PhilipsRemote.App;
 
 /// <summary>
-/// PAR TV-dialog: PIN-parringsflowet i Stuekonsol-stilen. Erstatter den gamle
+/// PAR TV-dialog: PIN-parringsflowet i Stuekontrol-stilen. Erstatter den gamle
 /// separate parringsfane. Efter vellykket parring (eller nulstillet
 /// certifikatpin) ligger den opdaterede konfiguration i ResultConfig,
 /// som MainWindow overtager, når dialogen lukkes.
@@ -30,19 +31,28 @@ public partial class PairingWindow : Window
         PairHostText.Text = currentConfig?.Host ?? "";
     }
 
+
+    /// <summary>GRØN = TV'et svarer/online, RØD = offline/fejl.</summary>
+    private void SetPairStatus(string text, bool online = false)
+    {
+        var brush = (Brush)FindResource(online ? "OnlineBrush" : "OfflineBrush");
+        PairStatusEllipse.Fill = brush;
+        PairStatusText.Text = text;
+        PairStatusText.Foreground = brush;
+    }
+
     private async void StartPairing_Click(object sender, RoutedEventArgs e)
     {
         var host = PairHostText.Text.Trim();
         if (host.Length == 0 && _currentConfig is not null) host = _currentConfig.Host;
         if (host.Length == 0)
         {
-            PairStatusText.Text = "Indtast TV-adressen først.";
+            SetPairStatus("Indtast TV-adressen først.");
             return;
         }
         if (!PrivateIp.IsPrivate(host))
         {
-            PairStatusText.Text =
-                $"'{host}' er ikke en privat LAN-adresse. TV'et skal være på det lokale netværk.";
+            SetPairStatus($"'{host}' er ikke en privat LAN-adresse. TV'et skal være på det lokale netværk.");
             return;
         }
 
@@ -56,17 +66,16 @@ public partial class PairingWindow : Window
             var anonConfig = new TvConfig(host, null, null, null, knownPin);
             _pairingClient = new JointSpaceClient(anonConfig);
             _pairing = new Pairing(_pairingClient);
-            PairStatusText.Text = "Sender parringsanmodning — TV'et viser snart en PIN…";
+            SetPairStatus("Sender parringsanmodning — TV'et viser snart en PIN…");
             _pairSession = await _pairing.BeginAsync();
-            PairStatusText.Text = $"PIN vises på TV'et nu — indtast de 4 cifre inden for {_pairSession.TimeoutSeconds} sek.";
+            SetPairStatus($"PIN vises på TV'et nu — indtast de 4 cifre inden for {_pairSession.TimeoutSeconds} sek.", online: true);
             PairPinText.IsEnabled = true;
             ConfirmPairingButton.IsEnabled = true;
             PairPinText.Focus();
         }
         catch (Exception ex)
         {
-            PairStatusText.Text =
-                $"Parring kunne ikke startes: {MainWindow.FriendlyError(ex)}";
+            SetPairStatus($"Parring kunne ikke startes: {MainWindow.FriendlyError(ex)}");
             PairPinText.IsEnabled = false;
             ConfirmPairingButton.IsEnabled = false;
         }
@@ -76,13 +85,13 @@ public partial class PairingWindow : Window
     {
         if (_pairing is null || _pairSession is null)
         {
-            PairStatusText.Text = "Start parringen først.";
+            SetPairStatus("Start parringen først.");
             return;
         }
         var pin = PairPinText.Text.Trim();
         if (pin.Length != 4 || !pin.All(char.IsDigit))
         {
-            PairStatusText.Text = "PIN-koden skal bestå af præcis fire cifre.";
+            SetPairStatus("PIN-koden skal bestå af præcis fire cifre.");
             return;
         }
         ConfirmPairingButton.IsEnabled = false;
@@ -111,7 +120,7 @@ public partial class PairingWindow : Window
         }
         catch (Exception ex)
         {
-            PairStatusText.Text = $"Parring fejlede: {MainWindow.FriendlyError(ex)}";
+            SetPairStatus($"Parring fejlede: {MainWindow.FriendlyError(ex)}");
             ConfirmPairingButton.IsEnabled = _pairSession is not null;
         }
     }
@@ -120,7 +129,7 @@ public partial class PairingWindow : Window
     {
         if (_currentConfig is null)
         {
-            PairStatusText.Text = "Ingen konfiguration at nulstille pinnen for.";
+            SetPairStatus("Ingen konfiguration at nulstille pinnen for.");
             return;
         }
         _currentConfig = _currentConfig.WithPinnedFingerprint(null);
@@ -130,11 +139,11 @@ public partial class PairingWindow : Window
         }
         catch (Exception)
         {
-            PairStatusText.Text = "Certifikatpinnen kunne ikke gemmes lokalt.";
+            SetPairStatus("Certifikatpinnen kunne ikke gemmes lokalt.");
             return;
         }
         ResultConfig = _currentConfig;
-        PairStatusText.Text = "Certifikatpin nulstillet. Næste forbindelse pinner TV'ets certifikat igen — kun på betroet netværk.";
+        SetPairStatus("Certifikatpin nulstillet. Næste forbindelse pinner TV'ets certifikat igen — kun på betroet netværk.");
     }
 
     private void Close_Click(object sender, RoutedEventArgs e) => Close();

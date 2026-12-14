@@ -1,11 +1,31 @@
 <Window x:Class="PhilipsRemote.App.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="Stuekonsol — Philips Control" Width="1280" Height="900" MinWidth="900" MinHeight="640"
+        Title="Stuekontrol — Philips OLED" Width="1440" Height="940" MinWidth="1080" MinHeight="640"
         Background="{StaticResource WindowBackgroundBrush}" Foreground="{StaticResource TextBrush}"
         FontFamily="{StaticResource TextFont}" UseLayoutRounding="True" SnapsToDevicePixels="True"
-        PreviewKeyDown="Window_PreviewKeyDown">
-    <Grid Margin="18,16,18,14">
+        PreviewKeyDown="Window_PreviewKeyDown" Loaded="Window_Loaded" Closing="Window_Closing">
+    <Grid>
+        <!-- Stuekontrol-baggrund: dyb sort/mørkegrå med diskret guld/sølv-glød. -->
+        <Ellipse Width="760" Height="420" HorizontalAlignment="Left" VerticalAlignment="Top"
+                 Margin="-260,-210,0,0" IsHitTestVisible="False" Opacity="0.34">
+            <Ellipse.Fill>
+                <RadialGradientBrush>
+                    <GradientStop Color="#66E8C476" Offset="0"/>
+                    <GradientStop Color="#00E8C476" Offset="1"/>
+                </RadialGradientBrush>
+            </Ellipse.Fill>
+        </Ellipse>
+        <Ellipse Width="820" Height="480" HorizontalAlignment="Right" VerticalAlignment="Top"
+                 Margin="0,-250,-300,0" IsHitTestVisible="False" Opacity="0.30">
+            <Ellipse.Fill>
+                <RadialGradientBrush>
+                    <GradientStop Color="#66B8B4AC" Offset="0"/>
+                    <GradientStop Color="#00B8B4AC" Offset="1"/>
+                </RadialGradientBrush>
+            </Ellipse.Fill>
+        </Ellipse>
+        <Grid Margin="18,16,18,14">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="Auto"/>
@@ -25,28 +45,44 @@
                     <ColumnDefinition Width="Auto"/>
                     <ColumnDefinition Width="*"/>
                 </Grid.ColumnDefinitions>
-                <Border Grid.Column="0" Width="5" CornerRadius="3" Margin="0,4,14,4"
-                        Background="{StaticResource CoralGradientBrush}"/>
+                <!-- STUEKONTROL-logo-mærke: gradient-firkant med power-symbol -->
+                <Border Grid.Column="0" Width="54" Height="54" CornerRadius="16" Margin="0,2,16,2"
+                        Background="{StaticResource BrandGradientBrush}" VerticalAlignment="Center">
+                    <Border.Effect>
+                        <DropShadowEffect BlurRadius="18" ShadowDepth="0" Opacity="0.55" Color="#E8C476"/>
+                    </Border.Effect>
+                    <TextBlock Text="⏻" FontSize="30" FontWeight="Bold" Foreground="#101012"
+                               HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                </Border>
                 <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                    <TextBlock Text="Stuekonsol" FontWeight="Bold" FontFamily="{StaticResource DisplayFont}"
-                               FontSize="34" Foreground="#F7F0E4"/>
-                    <TextBlock Text="PHILIPS OLED  ·  JOINTSPACE  ·  AUTOMATISK TV-SØGNING"
-                               Foreground="#E3B04B" FontSize="11" FontWeight="SemiBold" Margin="1,2,0,0"/>
+                    <TextBlock FontWeight="ExtraBold" FontFamily="{StaticResource DisplayFont}"
+                               FontSize="42" FontStyle="Italic">
+                        <TextBlock.Effect>
+                            <DropShadowEffect BlurRadius="16" ShadowDepth="0" Opacity="0.45" Color="#E8C476"/>
+                        </TextBlock.Effect>
+                        <Run Text="STUE" Foreground="#FFFFFF"/><Run Text="KONTROL" Foreground="{StaticResource BrandGradientBrush}"/>
+                    </TextBlock>
+                    <TextBlock Text="P H I L I P S   O L E D   ·   L I V E   T V - G U I D E"
+                               Foreground="#E8C476" FontSize="11" FontWeight="Bold" Margin="2,1,0,0"/>
                 </StackPanel>
             </Grid>
             <StackPanel Grid.Column="1" HorizontalAlignment="Right" VerticalAlignment="Center">
-                <Border HorizontalAlignment="Right" CornerRadius="999" Padding="14,7"
-                        Background="#33291F" BorderBrush="#6E5C48" BorderThickness="1">
+                <Border x:Name="OnlinePill" HorizontalAlignment="Right" CornerRadius="999" Padding="14,7"
+                        Background="#1A1A1C" BorderBrush="#FF3B30" BorderThickness="1.5">
                     <StackPanel Orientation="Horizontal">
-                        <Ellipse x:Name="OnlineEllipse" Width="10" Height="10" Fill="#A9BE94" VerticalAlignment="Center" Margin="0,0,8,0"/>
-                        <TextBlock x:Name="OnlineText" Text="SØGER …" Foreground="#E3B04B" FontWeight="Bold" FontSize="13.5" VerticalAlignment="Center"/>
+                        <Ellipse x:Name="OnlineEllipse" Width="12" Height="12" Fill="#FF3B30" VerticalAlignment="Center" Margin="0,0,8,0">
+                            <Ellipse.Effect>
+                                <DropShadowEffect BlurRadius="10" ShadowDepth="0" Opacity="0.9" Color="#FF3B30"/>
+                            </Ellipse.Effect>
+                        </Ellipse>
+                        <TextBlock x:Name="OnlineText" Text="OFFLINE · SØGER …" Foreground="#FF3B30" FontWeight="Bold" FontSize="13.5" VerticalAlignment="Center"/>
                     </StackPanel>
                 </Border>
                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,7,4,0">
-                    <TextBlock x:Name="ApiText" Text="API 6" Foreground="#A08E76" FontSize="11"/>
-                    <TextBlock Text="  ·  LATENCY " Foreground="#A08E76" FontSize="11"/>
-                    <TextBlock x:Name="LatencyText" Text="–" Foreground="#A08E76" FontSize="11"/>
-                    <TextBlock Text=" ms" Foreground="#A08E76" FontSize="11"/>
+                    <TextBlock x:Name="ApiText" Text="API 6" Foreground="#8A8A90" FontSize="11"/>
+                    <TextBlock Text="  ·  LATENCY " Foreground="#8A8A90" FontSize="11"/>
+                    <TextBlock x:Name="LatencyText" Text="–" Foreground="#8A8A90" FontSize="11"/>
+                    <TextBlock Text=" ms" Foreground="#8A8A90" FontSize="11"/>
                 </StackPanel>
             </StackPanel>
         </Grid>
@@ -57,7 +93,9 @@
             <Grid>
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="Auto"/>
-                    <ColumnDefinition Width="205"/>
+                    <ColumnDefinition Width="175"/>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="Auto"/>
                     <ColumnDefinition Width="Auto"/>
                     <ColumnDefinition Width="Auto"/>
                     <ColumnDefinition Width="Auto"/>
@@ -79,6 +117,12 @@
                 <Button Grid.Column="6" Content="SØG TV" Style="{StaticResource BtnWhite}"
                         Margin="6,0,0,0" Click="SearchTvButton_Click"
                         ToolTip="Søg automatisk efter TV'et på netværket"/>
+                <Button Grid.Column="7" Content="MINI" Style="{StaticResource BtnPrimary}"
+                        Margin="12,0,0,0" Click="MiniMode_Click"
+                        ToolTip="Kompakt always-on-top fjernbetjening"/>
+                <Button Grid.Column="8" Content="? HJÆLP" Style="{StaticResource BtnWhite}"
+                        Margin="6,0,0,0" Click="Help_Click"
+                        ToolTip="Hjælp og tastaturgenveje (F1)"/>
             </Grid>
           </ScrollViewer>
         </Border>
@@ -92,7 +136,7 @@
                 <Border Background="{StaticResource TvScreenBrush}" BorderBrush="{StaticResource TvFrameBrush}"
                         BorderThickness="2" CornerRadius="22" Padding="24,18">
                     <Border.Effect>
-                        <DropShadowEffect BlurRadius="28" ShadowDepth="8" Opacity="0.45" Color="#120D0A"/>
+                        <DropShadowEffect BlurRadius="28" ShadowDepth="8" Opacity="0.45" Color="#050505"/>
                     </Border.Effect>
                     <Grid>
                         <Grid.ColumnDefinitions>
@@ -100,16 +144,32 @@
                             <ColumnDefinition Width="*"/>
                             <ColumnDefinition Width="Auto"/>
                         </Grid.ColumnDefinitions>
-                        <TextBlock Grid.Column="0" x:Name="ChannelPresetText" Text="CH –" Foreground="#E3B04B"
+                        <TextBlock Grid.Column="0" x:Name="ChannelPresetText" Text="CH –" Foreground="#F4C86B"
                                    FontWeight="Bold" FontFamily="{StaticResource DisplayFont}" FontSize="44" VerticalAlignment="Center"/>
-                        <TextBlock Grid.Column="1" x:Name="ChannelNameText" Text="–" Foreground="#F7F0E4"
+                        <TextBlock Grid.Column="1" x:Name="ChannelNameText" Text="–" Foreground="#F5F5F2"
                                    FontFamily="{StaticResource DisplayFont}" FontWeight="SemiBold"
                                    FontSize="26" VerticalAlignment="Center" Margin="20,0,16,0" TextWrapping="Wrap"/>
                         <Border Grid.Column="2" CornerRadius="999" Padding="14,7" VerticalAlignment="Center"
-                                Background="#14FFF3DC" BorderBrush="#33E3B04B" BorderThickness="1">
-                            <TextBlock x:Name="TvScreenInfoText" Text="TV'et er ikke forbundet endnu."
-                                       Foreground="#C2B3A0" FontSize="12.5" TextAlignment="Right"
-                                       TextWrapping="Wrap" MaxWidth="340"/>
+                                Background="#14FFFFFF" BorderBrush="#33E8C476" BorderThickness="1">
+                            <StackPanel MaxWidth="380">
+                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,0,0,7">
+                                    <Ellipse x:Name="HeroOnlineEllipse" Width="11" Height="11" Fill="#FF3B30" VerticalAlignment="Center" Margin="0,0,7,0"/>
+                                    <TextBlock x:Name="HeroOnlineText" Text="OFFLINE" Foreground="#FF3B30" FontWeight="Bold" FontSize="12.5" VerticalAlignment="Center"/>
+                                </StackPanel>
+                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                                    <Border x:Name="LiveNowBadge" Style="{StaticResource LiveBadge}" Visibility="Collapsed">
+                                        <TextBlock Text="● LIVE" Style="{StaticResource LiveBadgeText}"/>
+                                    </Border>
+                                    <TextBlock x:Name="LiveNowText" Text="" Foreground="#F5F5F2" FontSize="12.5"
+                                               FontWeight="SemiBold" TextAlignment="Right" TextWrapping="Wrap"
+                                               Margin="8,0,0,0" VerticalAlignment="Center"/>
+                                </StackPanel>
+                                <ProgressBar x:Name="LiveNowProgress" Height="5" Minimum="0" Maximum="100" Value="0"
+                                             Margin="0,7,0,0" Visibility="Collapsed"/>
+                                <TextBlock x:Name="TvScreenInfoText" Text="TV'et er ikke forbundet endnu."
+                                           Foreground="#A8A8AD" FontSize="12.5" TextAlignment="Right"
+                                           TextWrapping="Wrap" Margin="0,5,0,0"/>
+                            </StackPanel>
                         </Border>
                     </Grid>
                 </Border>
@@ -121,7 +181,7 @@
                             <ColumnDefinition Width="*"/>
                         </Grid.ColumnDefinitions>
                         <TextBlock Grid.Column="0" x:Name="CurrentChannelHeaderText" Text="CH – // –"
-                                   Foreground="#F7F0E4" FontSize="13.5" FontWeight="SemiBold"
+                                   Foreground="#F5F5F2" FontSize="13.5" FontWeight="SemiBold"
                                    VerticalAlignment="Center" Margin="0,0,12,0"/>
                         <ScrollViewer Grid.Column="1" HorizontalScrollBarVisibility="Auto"
                                       VerticalScrollBarVisibility="Disabled">
@@ -136,20 +196,20 @@
         <TabControl Grid.Row="3" x:Name="MainTabs" Margin="0,2,0,0">
             <!-- ============ STYRING (rund fjernbetjening) ============ -->
             <TabItem Header="Styring">
-              <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto">
-                <Grid Margin="0,12,0,0" MinWidth="860" MinHeight="540">
+              <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+                <Grid Margin="0,12,0,0" MinHeight="540">
                     <Grid.RowDefinitions>
                         <RowDefinition Height="*"/>
                         <RowDefinition Height="Auto"/>
                     </Grid.RowDefinitions>
                     <!-- Den runde fjernbetjening -->
-                    <Border Grid.Row="0" Style="{StaticResource PanelBorder}" CornerRadius="56" Padding="22"
+                    <Border Grid.Row="0" Style="{StaticResource PanelBorder}" CornerRadius="56" Padding="28,24"
                         Background="{StaticResource RemoteBackgroundBrush}">
                         <Grid>
                             <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="172"/>
+                                <ColumnDefinition Width="228"/>
                                 <ColumnDefinition Width="*"/>
-                                <ColumnDefinition Width="172"/>
+                                <ColumnDefinition Width="228"/>
                             </Grid.ColumnDefinitions>
 
                             <!-- LYD-rocker -->
@@ -176,7 +236,7 @@
                                     <Button Grid.Row="2" Content="VOL −" Style="{StaticResource RockerGreen}" Click="VolumeDown_Click"/>
                                 </Grid>
                                 <StackPanel Grid.Row="2" Margin="0,10,0,0">
-                                    <TextBlock x:Name="VolumeText" Text="–" Foreground="#A9BE94" FontWeight="Bold"
+                                    <TextBlock x:Name="VolumeText" Text="–" Foreground="#8FC7A8" FontWeight="Bold"
                                                FontSize="28" HorizontalAlignment="Center"/>
                                     <Slider x:Name="VolumeSlider" Minimum="0" Maximum="100" Margin="2,6,2,0"
                                             ValueChanged="VolumeSlider_ValueChanged"/>
@@ -217,10 +277,10 @@
                                 </Grid>
                                 <!-- Rund D-pad-brønd med guld-OK: pilene står frit
                                      i hver sin retning, OK dækker dem ikke -->
-                                <Grid Grid.Row="2" Width="316" Height="316"
+                                <Grid Grid.Row="2" Width="348" Height="348"
                                       HorizontalAlignment="Center" VerticalAlignment="Center">
-                                    <Ellipse Fill="{StaticResource TvScreenBrush}" Stroke="#5A4C3C" StrokeThickness="1"/>
-                                    <Ellipse Margin="15" Stroke="#4E4236" StrokeThickness="1"
+                                    <Ellipse Fill="{StaticResource TvScreenBrush}" Stroke="#333338" StrokeThickness="1"/>
+                                    <Ellipse Margin="15" Stroke="#2A2A2E" StrokeThickness="1"
                                              StrokeDashArray="3,5" IsHitTestVisible="False"/>
                                     <Grid Margin="18">
                                         <Grid.RowDefinitions>
@@ -233,11 +293,11 @@
                                             <ColumnDefinition Width="*"/>
                                             <ColumnDefinition Width="*"/>
                                         </Grid.ColumnDefinitions>
-                                        <Button Grid.Row="0" Grid.Column="1" Content="▲" FontSize="22" Style="{StaticResource RoundButton}" Width="70" Height="70" HorizontalAlignment="Center" VerticalAlignment="Center" Click="Nav_Click" Tag="CursorUp"/>
-                                        <Button Grid.Row="1" Grid.Column="0" Content="◀" FontSize="22" Style="{StaticResource RoundButton}" Width="70" Height="70" HorizontalAlignment="Center" VerticalAlignment="Center" Click="Nav_Click" Tag="CursorLeft"/>
-                                        <Button Grid.Row="1" Grid.Column="1" Content="OK" FontSize="20" Style="{StaticResource RoundOkButton}" Width="78" Height="78" HorizontalAlignment="Center" VerticalAlignment="Center" Click="Nav_Click" Tag="Confirm"/>
-                                        <Button Grid.Row="1" Grid.Column="2" Content="▶" FontSize="22" Style="{StaticResource RoundButton}" Width="70" Height="70" HorizontalAlignment="Center" VerticalAlignment="Center" Click="Nav_Click" Tag="CursorRight"/>
-                                        <Button Grid.Row="2" Grid.Column="1" Content="▼" FontSize="22" Style="{StaticResource RoundButton}" Width="70" Height="70" HorizontalAlignment="Center" VerticalAlignment="Center" Click="Nav_Click" Tag="CursorDown"/>
+                                        <Button Grid.Row="0" Grid.Column="1" Content="▲" FontSize="22" Style="{StaticResource RoundButton}" Width="76" Height="76" HorizontalAlignment="Center" VerticalAlignment="Center" Click="Nav_Click" Tag="CursorUp"/>
+                                        <Button Grid.Row="1" Grid.Column="0" Content="◀" FontSize="22" Style="{StaticResource RoundButton}" Width="76" Height="76" HorizontalAlignment="Center" VerticalAlignment="Center" Click="Nav_Click" Tag="CursorLeft"/>
+                                        <Button Grid.Row="1" Grid.Column="1" Content="OK" FontSize="21" Style="{StaticResource RoundOkButton}" Width="86" Height="86" HorizontalAlignment="Center" VerticalAlignment="Center" Click="Nav_Click" Tag="Confirm"/>
+                                        <Button Grid.Row="1" Grid.Column="2" Content="▶" FontSize="22" Style="{StaticResource RoundButton}" Width="76" Height="76" HorizontalAlignment="Center" VerticalAlignment="Center" Click="Nav_Click" Tag="CursorRight"/>
+                                        <Button Grid.Row="2" Grid.Column="1" Content="▼" FontSize="22" Style="{StaticResource RoundButton}" Width="76" Height="76" HorizontalAlignment="Center" VerticalAlignment="Center" Click="Nav_Click" Tag="CursorDown"/>
                                     </Grid>
                                 </Grid>
                                 <!-- Transport -->
@@ -413,40 +473,191 @@
                         <Grid.RowDefinitions>
                             <RowDefinition Height="Auto"/>
                             <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
                             <RowDefinition Height="*"/>
                         </Grid.RowDefinitions>
-                        <StackPanel Grid.Row="0" Margin="0,0,0,10">
-                            <TextBlock Text="TV-GUIDE" Style="{StaticResource PanelTitle}"/>
-                            <TextBlock Text="Guiden følger TV'ets egne kanaler i preset-rækkefølge · nu og næste udsendelse · dobbeltklik for at stille ind"
-                                       Style="{StaticResource PanelSub}" TextWrapping="Wrap"/>
-                        </StackPanel>
-                        <Grid Grid.Row="1" Margin="0,0,0,10">
+                        <Grid Grid.Row="0" Margin="0,0,0,10">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*"/>
                                 <ColumnDefinition Width="Auto"/>
-                                <ColumnDefinition Width="240"/>
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0">
+                                <TextBlock Text="LIVE TV-GUIDE" Style="{StaticResource PanelTitle}"/>
+                                <TextBlock Text="TV'ets egne kanaler i preset-rækkefølge · tidslinje med nu-linje, LIVE-badge og fremdrift · klik på et program for detaljer"
+                                           Style="{StaticResource PanelSub}" TextWrapping="Wrap"/>
+                            </StackPanel>
+                            <Border Grid.Column="1" Style="{StaticResource LiveBadge}" VerticalAlignment="Center">
+                                <TextBlock Text="● LIVE" Style="{StaticResource LiveBadgeText}"/>
+                            </Border>
+                        </Grid>
+
+                        <Grid Grid.Row="1" Margin="0,0,0,9">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="220"/>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="190"/>
                                 <ColumnDefinition Width="Auto"/>
                             </Grid.ColumnDefinitions>
                             <TextBlock Grid.Column="0" x:Name="GuideSrcText" Text="Henter guide …"
-                                       Foreground="#C2B3A0" FontSize="12" VerticalAlignment="Center"
+                                       Foreground="#A8A8AD" FontSize="12" VerticalAlignment="Center"
                                        TextWrapping="Wrap"/>
                             <TextBlock Grid.Column="1" Text="SØG:" Style="{StaticResource FieldLabel}"
                                        VerticalAlignment="Center" Margin="12,0,8,0"/>
                             <TextBox Grid.Column="2" x:Name="GuideSearchText" Style="{StaticResource ConsoleTextBox}"
                                      VerticalAlignment="Center" TextChanged="GuideSearchText_TextChanged"/>
-                            <Button Grid.Column="3" Content="OPDATÉR GUIDE" Style="{StaticResource ConsoleButton}"
+                            <TextBlock Grid.Column="3" Text="GENRE:" Style="{StaticResource FieldLabel}"
+                                       VerticalAlignment="Center" Margin="12,0,8,0"/>
+                            <ComboBox Grid.Column="4" x:Name="GuideGenreCombo" VerticalAlignment="Center"
+                                      SelectionChanged="GuideGenreCombo_SelectionChanged"/>
+                            <Button Grid.Column="5" Content="OPDATÉR GUIDE" Style="{StaticResource ConsoleButton}"
                                     Margin="12,0,0,0" Click="RefreshGuide_Click"/>
                         </Grid>
-                        <ListView Grid.Row="2" x:Name="GuideList" MouseDoubleClick="GuideList_DoubleClick" AlternationCount="2" ScrollViewer.HorizontalScrollBarVisibility="Auto">
-                            <ListView.View>
-                                <GridView>
-                                    <GridViewColumn Header="NR." Width="64" DisplayMemberBinding="{Binding NumberText}"/>
-                                    <GridViewColumn Header="KANAL" Width="210" DisplayMemberBinding="{Binding Name}"/>
-                                    <GridViewColumn Header="NU" Width="360" DisplayMemberBinding="{Binding NowText}"/>
-                                    <GridViewColumn Header="NÆSTE" Width="360" DisplayMemberBinding="{Binding NextText}"/>
-                                </GridView>
-                            </ListView.View>
-                        </ListView>
+
+                        <ScrollViewer Grid.Row="2" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled"
+                                      Margin="0,0,0,10">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Grid.Column="0" Orientation="Horizontal">
+                                    <Button x:Name="GuideGridViewButton" Content="OVERSIGT" Style="{StaticResource SegmentButtonActive}"
+                                            Click="GuideGridView_Click" ToolTip="Tidslinje-gitter"/>
+                                    <Button x:Name="GuideListViewButton" Content="LISTE" Style="{StaticResource SegmentButton}"
+                                            Margin="6,0,0,0" Click="GuideListView_Click" ToolTip="Nu/næste-liste"/>
+                                </StackPanel>
+                                <StackPanel Grid.Column="1" Orientation="Horizontal" Margin="18,0,0,0">
+                                    <Button x:Name="GuideNowButton" Content="NU" Style="{StaticResource SegmentButtonActive}"
+                                            Click="GuideWindow_Click" Tag="Now"/>
+                                    <Button x:Name="GuideEveningButton" Content="I AFTEN" Style="{StaticResource SegmentButton}"
+                                            Margin="6,0,0,0" Click="GuideWindow_Click" Tag="Evening"/>
+                                    <Button x:Name="GuideTomorrowButton" Content="I MORGEN" Style="{StaticResource SegmentButton}"
+                                            Margin="6,0,0,0" Click="GuideWindow_Click" Tag="TomorrowEvening"/>
+                                </StackPanel>
+                                <StackPanel Grid.Column="2" Orientation="Horizontal" Margin="18,0,0,0">
+                                    <Button Content="‹ FORRIGE" Style="{StaticResource SegmentButton}" Click="GuideShift_Click" Tag="-3"/>
+                                    <Button Content="NÆSTE ›" Style="{StaticResource SegmentButton}" Margin="6,0,0,0"
+                                            Click="GuideShift_Click" Tag="3"/>
+                                </StackPanel>
+                                <TextBlock Grid.Column="3" x:Name="GuideWindowText" Text="" Foreground="#E8C476"
+                                           FontWeight="SemiBold" FontSize="12.5" VerticalAlignment="Center"
+                                           Margin="16,0,0,0" TextWrapping="NoWrap"/>
+                                <Button Grid.Column="5" x:Name="RemindersButton" Content="PÅMINDELSER (0)"
+                                        Style="{StaticResource BtnPrimary}" Margin="16,0,0,0"
+                                        Click="Reminders_Click" ToolTip="Se og slet program-påmindelser"/>
+                            </Grid>
+                        </ScrollViewer>
+
+                        <Grid Grid.Row="3">
+                            <!-- Listevisning: nu/næste med LIVE-badge, fremdrift og påmindelse. -->
+                            <ListView x:Name="GuideList" MouseDoubleClick="GuideList_DoubleClick"
+                                      AlternationCount="2" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                                      Visibility="Collapsed">
+                                <ListView.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border Background="{Binding RowBackground}" BorderBrush="{Binding RowBorderBrush}"
+                                                BorderThickness="1" CornerRadius="16" Padding="12,9" Margin="0,0,0,7">
+                                            <Grid>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="58"/>
+                                                    <ColumnDefinition Width="190"/>
+                                                    <ColumnDefinition Width="*"/>
+                                                    <ColumnDefinition Width="*"/>
+                                                    <ColumnDefinition Width="Auto"/>
+                                                </Grid.ColumnDefinitions>
+                                                <TextBlock Grid.Column="0" Text="{Binding NumberText}" FontSize="22" FontWeight="Bold"
+                                                           Foreground="{Binding ChannelAccentBrush}" VerticalAlignment="Center"/>
+                                                <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,0,12,0">
+                                                    <TextBlock Text="{Binding Name}" FontSize="15" FontWeight="SemiBold"
+                                                               Foreground="#F5F5F2" TextWrapping="Wrap"/>
+                                                    <Border Style="{StaticResource LiveBadge}" HorizontalAlignment="Left" Margin="0,5,0,0"
+                                                            Visibility="{Binding CurrentBadgeVisibility}">
+                                                        <TextBlock Text="AKTUEL KANAL" Style="{StaticResource LiveBadgeText}"/>
+                                                    </Border>
+                                                </StackPanel>
+                                                <StackPanel Grid.Column="2" VerticalAlignment="Center" Margin="0,0,14,0">
+                                                    <StackPanel Orientation="Horizontal">
+                                                        <Border Style="{StaticResource LiveBadge}" Visibility="{Binding LiveBadgeVisibility}">
+                                                            <TextBlock Text="● LIVE" Style="{StaticResource LiveBadgeText}"/>
+                                                        </Border>
+                                                        <TextBlock Text="{Binding NowTimeText}" Foreground="#E8C476" FontSize="11.5"
+                                                                   FontWeight="SemiBold" Margin="7,0,0,0" VerticalAlignment="Center"/>
+                                                    </StackPanel>
+                                                    <TextBlock Text="{Binding NowTitle}" Foreground="#F5F5F2" FontSize="14.5"
+                                                               FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,4,0,0"/>
+                                                    <ProgressBar Height="5" Minimum="0" Maximum="100" Value="{Binding ProgressValue}"
+                                                                 Margin="0,7,0,0" Visibility="{Binding LiveBadgeVisibility}"/>
+                                                    <TextBlock Text="{Binding ProgressText}" Foreground="#A8A8AD" FontSize="11"
+                                                               Margin="0,4,0,0" Visibility="{Binding LiveBadgeVisibility}"/>
+                                                </StackPanel>
+                                                <StackPanel Grid.Column="3" VerticalAlignment="Center" Margin="0,0,14,0">
+                                                    <TextBlock Text="NÆSTE" Foreground="#B8B4AC" FontSize="10.5" FontWeight="Bold"/>
+                                                    <TextBlock Text="{Binding NextTimeText}" Foreground="#A8A8AD" FontSize="11.5" Margin="0,3,0,0"/>
+                                                    <TextBlock Text="{Binding NextTitle}" Foreground="#E4E4E0" FontSize="14"
+                                                               TextWrapping="Wrap" Margin="0,3,0,0"/>
+                                                </StackPanel>
+                                                <StackPanel Grid.Column="4" VerticalAlignment="Center">
+                                                    <Button Content="{Binding ReminderButtonText}" Style="{StaticResource SegmentButton}"
+                                                            IsEnabled="{Binding CanRemindNext}" Click="GuideReminder_Click"
+                                                            ToolTip="Sæt påmindelse på næste program"/>
+                                                    <Button Content="MERE" Style="{StaticResource SegmentButton}" Margin="0,6,0,0"
+                                                            Click="GuideDetails_Click" ToolTip="Programdetaljer"/>
+                                                </StackPanel>
+                                            </Grid>
+                                        </Border>
+                                    </DataTemplate>
+                                </ListView.ItemTemplate>
+                            </ListView>
+
+                            <!-- Tidslinje-gitter: fast kanal-kolonne + synkroniseret tidslinje. -->
+                            <Grid x:Name="GuideGridPanel">
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="42"/>
+                                    <RowDefinition Height="*"/>
+                                </Grid.RowDefinitions>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="196"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+                                <Border Grid.Row="0" Grid.Column="0" Background="#1A1A1C" BorderBrush="#3D3D42"
+                                        BorderThickness="1" CornerRadius="14,0,0,0" Padding="14,0">
+                                    <TextBlock Text="KANAL" Foreground="#E8C476" FontWeight="Bold" FontSize="11.5"
+                                               VerticalAlignment="Center"/>
+                                </Border>
+                                <Border Grid.Row="0" Grid.Column="1" Background="#141416" BorderBrush="#3D3D42"
+                                        BorderThickness="0,1,1,1" CornerRadius="0,14,0,0">
+                                    <ScrollViewer x:Name="GuideTimeScroll" HorizontalScrollBarVisibility="Hidden"
+                                                  VerticalScrollBarVisibility="Disabled">
+                                        <Canvas x:Name="GuideTimeCanvas" Height="40"/>
+                                    </ScrollViewer>
+                                </Border>
+                                <Border Grid.Row="1" Grid.Column="0" Background="#141416" BorderBrush="#3D3D42"
+                                        BorderThickness="1,0,1,1" CornerRadius="0,0,0,14">
+                                    <ScrollViewer x:Name="GuideChannelScroll" HorizontalScrollBarVisibility="Disabled"
+                                                  VerticalScrollBarVisibility="Hidden">
+                                        <StackPanel x:Name="GuideChannelRows"/>
+                                    </ScrollViewer>
+                                </Border>
+                                <Border Grid.Row="1" Grid.Column="1" Background="#0A0A0B" BorderBrush="#3D3D42"
+                                        BorderThickness="0,0,1,1" CornerRadius="0,0,14,0">
+                                    <ScrollViewer x:Name="GuideTimelineScroll" HorizontalScrollBarVisibility="Auto"
+                                                  VerticalScrollBarVisibility="Auto"
+                                                  ScrollChanged="GuideTimelineScroll_ScrollChanged">
+                                        <Canvas x:Name="GuideTimelineCanvas"/>
+                                    </ScrollViewer>
+                                </Border>
+                                <TextBlock Grid.Row="1" Grid.Column="1" x:Name="GuideGridEmptyText" Visibility="Collapsed"
+                                           Text="Ingen guide-data endnu — tryk OPDATÉR GUIDE."
+                                           Foreground="#A8A8AD" FontSize="13" HorizontalAlignment="Center"
+                                           VerticalAlignment="Center" TextWrapping="Wrap" Margin="24"/>
+                            </Grid>
+                        </Grid>
                     </Grid>
                 </Border>
             </TabItem>
@@ -481,7 +692,7 @@
                             <UniformGrid x:Name="AppGrid" Columns="4"/>
                         </ScrollViewer>
                         <TextBlock Grid.Row="1" x:Name="AppEmptyText" Text="Ingen apps hentet endnu — tryk OPDATÉR."
-                                   Foreground="#A08E76" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                   Foreground="#8A8A90" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                     </Grid>
                 </Border>
             </TabItem>
@@ -541,20 +752,20 @@
                             <TextBlock Text="LYS-TELEMETRI" Style="{StaticResource PanelTitle}"/>
                             <TextBlock Text="Aktuel TV-konfiguration" Style="{StaticResource PanelSub}" TextWrapping="Wrap" Margin="0,0,0,18"/>
                             <StackPanel Orientation="Horizontal" Margin="0,0,0,12">
-                                <TextBlock Text="STRØM:  " Foreground="#A9BE94" FontWeight="Bold" FontSize="20"/>
-                                <TextBlock x:Name="AmbiTelePower" Text="–" Foreground="#A9BE94" FontWeight="Bold" FontSize="20"/>
+                                <TextBlock Text="STRØM:  " Foreground="#A8A8AD" FontWeight="Bold" FontSize="20"/>
+                                <TextBlock x:Name="AmbiTelePower" Text="–" Foreground="#FF3B30" FontWeight="Bold" FontSize="20"/>
                             </StackPanel>
                             <StackPanel Orientation="Horizontal" Margin="0,0,0,12">
-                                <TextBlock Text="STIL:  " Foreground="#E3B04B" FontWeight="Bold" FontSize="17"/>
-                                <TextBlock x:Name="AmbiTeleStyle" Text="–" Foreground="#E3B04B" FontWeight="Bold" FontSize="17"/>
+                                <TextBlock Text="STIL:  " Foreground="#F4C86B" FontWeight="Bold" FontSize="17"/>
+                                <TextBlock x:Name="AmbiTeleStyle" Text="–" Foreground="#F4C86B" FontWeight="Bold" FontSize="17"/>
                             </StackPanel>
                             <StackPanel Orientation="Horizontal" Margin="0,0,0,20">
-                                <TextBlock Text="INDSTILLING:  " Foreground="#F08066" FontWeight="Bold" FontSize="15"/>
-                                <TextBlock x:Name="AmbiTeleSetting" Text="–" Foreground="#F08066" FontWeight="Bold" FontSize="15"/>
+                                <TextBlock Text="INDSTILLING:  " Foreground="#FF7A66" FontWeight="Bold" FontSize="15"/>
+                                <TextBlock x:Name="AmbiTeleSetting" Text="–" Foreground="#FF7A66" FontWeight="Bold" FontSize="15"/>
                             </StackPanel>
-                            <TextBlock TextWrapping="Wrap" FontFamily="{StaticResource TextFont}" FontSize="12" Foreground="#C2B3A0"
+                            <TextBlock TextWrapping="Wrap" FontFamily="{StaticResource TextFont}" FontSize="12" Foreground="#A8A8AD"
                                        Text="Ambilight-profiler sendes direkte til TV'et."/>
-                            <TextBlock TextWrapping="Wrap" FontFamily="{StaticResource TextFont}" FontSize="12" Foreground="#C2B3A0" Margin="0,8,0,0"
+                            <TextBlock TextWrapping="Wrap" FontFamily="{StaticResource TextFont}" FontSize="12" Foreground="#A8A8AD" Margin="0,8,0,0"
                                        Text="Hvis en bestemt profil ikke findes i TV'ets firmware, afviser TV'et kommandoen, og appen viser fejlen i statuslinjen. Ingen falsk simulering."/>
                         </StackPanel>
                     </Border>
@@ -575,11 +786,11 @@
                             <TextBlock Text="PAR TV" Style="{StaticResource PanelTitle}"/>
                             <TextBlock Text="PIN-parring via JointSpace · credentials gemmes kun lokalt"
                                        Style="{StaticResource PanelSub}" TextWrapping="Wrap" Margin="0,0,0,12"/>
-                            <TextBlock TextWrapping="Wrap" FontFamily="{StaticResource TextFont}" FontSize="12" Foreground="#C2B3A0" Margin="0,0,0,14"
+                            <TextBlock TextWrapping="Wrap" FontFamily="{StaticResource TextFont}" FontSize="12" Foreground="#A8A8AD" Margin="0,0,0,14"
                                        Text="Par app'en med TV'et, så du kan få credentials uden at redigere filer. TV'et skal være tændt og viser en 4-cifret PIN, når du starter parringen. Credentials og TV'ets certifikatfingeraftryk (TOFU) gemmes kun lokalt i appsettings.local.json."/>
                             <Button Content="START PARRING — ÅBN PAR TV" Style="{StaticResource BtnPrimary}"
                                     Height="52" Click="PairTvButton_Click"/>
-                            <TextBlock TextWrapping="Wrap" FontFamily="{StaticResource TextFont}" FontSize="11" Foreground="#A08E76" Margin="0,12,0,0"
+                            <TextBlock TextWrapping="Wrap" FontFamily="{StaticResource TextFont}" FontSize="11" Foreground="#8A8A90" Margin="0,12,0,0"
                                        Text="Samme parringsdialog som PAR TV-knappen øverst. Parringen kan også nulstilles (TOFU) inde i dialogen."/>
                         </StackPanel>
                     </Border>
@@ -587,15 +798,15 @@
                         <StackPanel>
                             <TextBlock Text="APK // ADB INSTALL" Style="{StaticResource PanelTitle}"/>
                             <TextBlock Text="Vælg APK fra pc og overfør direkte til TV'et via ADB" Style="{StaticResource PanelSub}" TextWrapping="Wrap" Margin="0,0,0,12"/>
-                            <TextBlock TextWrapping="Wrap" FontFamily="{StaticResource TextFont}" FontSize="12" Foreground="#C2B3A0" Margin="0,0,0,14"
+                            <TextBlock TextWrapping="Wrap" FontFamily="{StaticResource TextFont}" FontSize="12" Foreground="#A8A8AD" Margin="0,0,0,14"
                                        Text="Vælg en TV-APK fra pc'en og overfør den direkte til TV'et via ADB. adb skaffes automatisk (downloades fra Google, hvis den mangler), og appen forbinder selv til TV'et over netværket. På TV'et skal udviklerindstillinger og USB-/netværksdebugging være slået til, og første gang skal computeren godkendes på TV-skærmen ('Tillad USB-debugging?')."/>
                             <WrapPanel Margin="0,0,0,10">
                                 <Button Content="VÆLG APK…" Style="{StaticResource ConsoleButton}" Width="150" Height="44" Click="PickApk_Click"/>
-                                <TextBlock x:Name="ApkPathText" Text="Ingen fil valgt" Foreground="#C2B3A0" TextWrapping="Wrap" VerticalAlignment="Center" Margin="12,6,0,6"/>
+                                <TextBlock x:Name="ApkPathText" Text="Ingen fil valgt" Foreground="#A8A8AD" TextWrapping="Wrap" VerticalAlignment="Center" Margin="12,6,0,6"/>
                             </WrapPanel>
                             <WrapPanel Margin="0,0,0,14">
                                 <Button x:Name="CheckAdbButton" Content="TJEK ADB-FORBINDELSE" Style="{StaticResource ConsoleButton}" Width="210" Height="44" Click="CheckAdb_Click"/>
-                                <TextBlock x:Name="AdbStatusText" Text="ADB: ikke tjekket" Foreground="#C2B3A0" TextWrapping="Wrap" MaxWidth="360" VerticalAlignment="Center" Margin="12,6,0,6"/>
+                                <TextBlock x:Name="AdbStatusText" Text="ADB: ikke tjekket" Foreground="#A8A8AD" TextWrapping="Wrap" MaxWidth="360" VerticalAlignment="Center" Margin="12,6,0,6"/>
                             </WrapPanel>
                             <Button x:Name="InstallApkButton" Content="INSTALLÉR APK" Style="{StaticResource BtnGreenFilled}"
                                     Width="190" Height="48" HorizontalAlignment="Left" IsEnabled="False" Click="InstallApk_Click"/>
@@ -613,9 +824,172 @@
                     <ColumnDefinition Width="*"/>
                     <ColumnDefinition Width="Auto"/>
                 </Grid.ColumnDefinitions>
-                <TextBlock Grid.Column="0" x:Name="StatusText" Text="Klar." Foreground="#E3B04B" FontSize="12.5" TextWrapping="Wrap" VerticalAlignment="Center"/>
-                <TextBlock Grid.Column="1" Text="AUTOMATISK TV-SØGNING  ·  TLS/DIGEST  ·  NO CLOUD" Foreground="#A08E76" FontSize="11" TextWrapping="Wrap" TextAlignment="Right" VerticalAlignment="Center" Margin="16,0,0,0"/>
+                <TextBlock Grid.Column="0" x:Name="StatusText" Text="Klar." Foreground="#A8A8AD" FontSize="12.5" TextWrapping="Wrap" VerticalAlignment="Center"/>
+                <TextBlock Grid.Column="1" Text="STUEKONTROL  ·  AUTOMATISK TV-SØGNING  ·  NO CLOUD" Foreground="#8A8A90" FontSize="11" TextWrapping="Wrap" TextAlignment="Right" VerticalAlignment="Center" Margin="16,0,0,0"/>
             </Grid>
+        </Border>
+
+        </Grid>
+
+        <!-- ===== PROGRAMDETALJER ===== -->
+        <Grid x:Name="ProgrammeDetailsOverlay" Visibility="Collapsed" Panel.ZIndex="30"
+              Background="#B30A0A0B">
+            <Border MaxWidth="700" Margin="28" Padding="26" CornerRadius="26" VerticalAlignment="Center"
+                    HorizontalAlignment="Center" Background="{StaticResource GlassPanelBrush}"
+                    BorderBrush="#55555C" BorderThickness="1">
+                <Border.Effect>
+                    <DropShadowEffect BlurRadius="34" ShadowDepth="10" Opacity="0.55" Color="#050505"/>
+                </Border.Effect>
+                <StackPanel>
+                    <TextBlock x:Name="DetailsChannelText" Text="" Foreground="#E8C476" FontSize="12"
+                               FontWeight="Bold"/>
+                    <TextBlock x:Name="DetailsTitleText" Text="" Foreground="#F5F5F2" FontSize="27"
+                               FontWeight="Bold" FontFamily="{StaticResource DisplayFont}"
+                               TextWrapping="Wrap" Margin="0,7,0,0"/>
+                    <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
+                        <Border x:Name="DetailsLiveBadge" Style="{StaticResource LiveBadge}" Visibility="Collapsed">
+                            <TextBlock Text="● LIVE" Style="{StaticResource LiveBadgeText}"/>
+                        </Border>
+                        <TextBlock x:Name="DetailsTimeText" Text="" Foreground="#E4E4E0" FontSize="13.5"
+                                   FontWeight="SemiBold" Margin="8,0,0,0" VerticalAlignment="Center"/>
+                        <TextBlock x:Name="DetailsCategoryText" Text="" Foreground="#F4C86B" FontSize="12.5"
+                                   Margin="12,0,0,0" VerticalAlignment="Center"/>
+                    </StackPanel>
+                    <ProgressBar x:Name="DetailsProgress" Height="6" Minimum="0" Maximum="100" Value="0"
+                                 Margin="0,13,0,0" Visibility="Collapsed"/>
+                    <ScrollViewer MaxHeight="240" VerticalScrollBarVisibility="Auto" Margin="0,15,0,0">
+                        <TextBlock x:Name="DetailsDescriptionText" Text="" Foreground="#C9C9C4" FontSize="14"
+                                   LineHeight="21" TextWrapping="Wrap"/>
+                    </ScrollViewer>
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,22,0,0">
+                        <Button x:Name="DetailsReminderButton" Content="SÆT PÅMINDELSE"
+                                Style="{StaticResource BtnPrimary}" Click="DetailsReminder_Click"/>
+                        <Button x:Name="DetailsTuneButton" Content="SE KANALEN" Style="{StaticResource BtnGreenFilled}"
+                                Margin="8,0,0,0" Click="DetailsTune_Click"/>
+                        <Button Content="LUK" Style="{StaticResource BtnWhite}" Margin="8,0,0,0"
+                                Click="DetailsClose_Click"/>
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+        </Grid>
+
+        <!-- ===== PÅMINDELSER ===== -->
+        <Grid x:Name="RemindersOverlay" Visibility="Collapsed" Panel.ZIndex="31" Background="#B30A0A0B">
+            <Border Width="680" MaxHeight="640" Margin="28" Padding="26" CornerRadius="26"
+                    VerticalAlignment="Center" HorizontalAlignment="Center"
+                    Background="{StaticResource GlassPanelBrush}" BorderBrush="#55555C" BorderThickness="1">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+                    <StackPanel Grid.Row="0">
+                        <TextBlock Text="PROGRAM-PÅMINDELSER" Style="{StaticResource PanelTitle}"/>
+                        <TextBlock Text="Påmindelser gemmes lokalt på denne pc og vises i appen, når programmet starter."
+                                   Style="{StaticResource PanelSub}" TextWrapping="Wrap"/>
+                    </StackPanel>
+                    <Grid Grid.Row="1" Margin="0,16,0,0">
+                        <ListBox x:Name="RemindersList" Background="Transparent" BorderThickness="0"
+                                 ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                            <ListBox.ItemTemplate>
+                                <DataTemplate>
+                                    <Border Background="#1A1A1C" BorderBrush="#3D3D42" BorderThickness="1"
+                                            CornerRadius="16" Padding="14,11" Margin="0,0,0,8">
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="Auto"/>
+                                            </Grid.ColumnDefinitions>
+                                            <StackPanel Grid.Column="0" Margin="0,0,14,0">
+                                                <TextBlock Text="{Binding Title}" Foreground="#F5F5F2" FontSize="15"
+                                                           FontWeight="SemiBold" TextWrapping="Wrap"/>
+                                                <TextBlock Foreground="#A8A8AD" FontSize="12.5" Margin="0,4,0,0" TextWrapping="Wrap">
+                                                    <Run Text="{Binding ChannelName}"/>
+                                                    <Run Text=" · "/>
+                                                    <Run Text="{Binding Start, StringFormat={}{0:ddd dd. MMM 'kl.' HH:mm}}"/>
+                                                </TextBlock>
+                                            </StackPanel>
+                                            <Button Grid.Column="1" Content="SLET" Style="{StaticResource BtnRed}"
+                                                    Tag="{Binding Id}" Click="ReminderDelete_Click" VerticalAlignment="Center"/>
+                                        </Grid>
+                                    </Border>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+                        <TextBlock x:Name="RemindersEmptyText" Text="Ingen påmindelser endnu. Find et kommende program i TV-guiden og tryk PÅMINDELSE."
+                                   Foreground="#A8A8AD" FontSize="13.5" TextWrapping="Wrap"
+                                   HorizontalAlignment="Center" VerticalAlignment="Center" Margin="24"/>
+                    </Grid>
+                    <Button Grid.Row="2" Content="LUK" Style="{StaticResource BtnWhite}" HorizontalAlignment="Right"
+                            Margin="0,18,0,0" Click="RemindersClose_Click"/>
+                </Grid>
+            </Border>
+        </Grid>
+
+        <!-- ===== HJÆLP ===== -->
+        <Grid x:Name="HelpOverlay" Visibility="Collapsed" Panel.ZIndex="32" Background="#B30A0A0B">
+            <Border Width="760" MaxHeight="700" Margin="28" Padding="28" CornerRadius="26"
+                    VerticalAlignment="Center" HorizontalAlignment="Center"
+                    Background="{StaticResource GlassPanelBrush}" BorderBrush="#55555C" BorderThickness="1">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+                    <StackPanel Grid.Row="0">
+                        <TextBlock Text="HJÆLP OG GENVEJE" Style="{StaticResource PanelTitle}"/>
+                        <TextBlock Text="Stuekontrol · Philips OLED · live TV-guide" Style="{StaticResource PanelSub}"/>
+                    </StackPanel>
+                    <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" Margin="0,16,0,0">
+                        <StackPanel>
+                            <TextBlock Text="TASTATURGENVEJE" Foreground="#E8C476" FontWeight="Bold" FontSize="13"/>
+                            <TextBlock Foreground="#E4E4E0" FontSize="13.5" LineHeight="22" TextWrapping="Wrap" Margin="0,7,0,0"
+                                       Text="Pile: navigation på TV'et&#10;Enter: OK&#10;Esc eller Backspace: Tilbage (lukker først et åbent hjælpe-/detaljepanel)&#10;+ / −: lyd op/ned · M: mute&#10;PageUp / PageDown: kanal op/ned&#10;H: Hjem · G: Guide · S: Kilde · I: Info · A: Ambilight · R: Optag&#10;Mellemrum: Afspil/pause · 0–9: ciffertaster&#10;F1: åbn/luk hjælp"/>
+                            <TextBlock Text="PARRING" Foreground="#E8C476" FontWeight="Bold" FontSize="13" Margin="0,20,0,0"/>
+                            <TextBlock Foreground="#E4E4E0" FontSize="13.5" LineHeight="21" TextWrapping="Wrap" Margin="0,7,0,0"
+                                       Text="Tryk PAR TV, mens TV'et er tændt. Indtast den 4-cifrede PIN, som TV'et viser. Credentials gemmes kun lokalt på pc'en."/>
+                            <TextBlock Text="TV-SØGNING" Foreground="#E8C476" FontWeight="Bold" FontSize="13" Margin="0,20,0,0"/>
+                            <TextBlock Foreground="#E4E4E0" FontSize="13.5" LineHeight="21" TextWrapping="Wrap" Margin="0,7,0,0"
+                                       Text="Appen søger automatisk efter TV'et på det lokale netværk ved opstart. Finder den det ikke, så tjek at TV og pc er på samme netværk, at netværksstandby er slået til på TV'et, og at Windows Firewall tillader appen. Du kan også indtaste TV'ets IP i TARGET og trykke CONNECT, eller trykke SØG TV igen."/>
+                            <TextBlock Text="TV-GUIDE OG PÅMINDELSER" Foreground="#E8C476" FontWeight="Bold" FontSize="13" Margin="0,20,0,0"/>
+                            <TextBlock Foreground="#E4E4E0" FontSize="13.5" LineHeight="21" TextWrapping="Wrap" Margin="0,7,0,0"
+                                       Text="OVERSIGT viser tidslinje-gitteret med nu-linje og LIVE-fremdrift. LISTE viser nu/næste. Klik på et program for detaljer, SE KANALEN eller SÆT PÅMINDELSE. Påmindelser kan ses og slettes med PÅMINDELSER-knappen."/>
+                            <TextBlock Text="APK-OVERFØRSEL" Foreground="#E8C476" FontWeight="Bold" FontSize="13" Margin="0,20,0,0"/>
+                            <TextBlock Foreground="#E4E4E0" FontSize="13.5" LineHeight="21" TextWrapping="Wrap" Margin="0,7,0,0"
+                                       Text="Gå til Parring &amp; APK, vælg en TV-APK med VÆLG APK, og tryk INSTALLÉR APK. Udviklerindstillinger og USB-/netværksdebugging skal være slået til på TV'et, og computeren skal godkendes på TV-skærmen første gang."/>
+                            <TextBlock Text="MINI-MODE" Foreground="#E8C476" FontWeight="Bold" FontSize="13" Margin="0,20,0,0"/>
+                            <TextBlock Foreground="#E4E4E0" FontSize="13.5" LineHeight="21" TextWrapping="Wrap" Margin="0,7,0,0"
+                                       Text="MINI åbner en lille always-on-top fjernbetjening. FULD VISNING bringer hele Stuekontrol tilbage. Valget huskes lokalt."/>
+                        </StackPanel>
+                    </ScrollViewer>
+                    <Button Grid.Row="2" Content="LUK" Style="{StaticResource BtnPrimary}" HorizontalAlignment="Right"
+                            Margin="0,18,0,0" Click="HelpClose_Click"/>
+                </Grid>
+            </Border>
+        </Grid>
+
+        <!-- ===== PÅMINDELSES-TOAST ===== -->
+        <Border x:Name="ReminderToast" Visibility="Collapsed" Panel.ZIndex="40"
+                HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="24" MaxWidth="430"
+                Padding="18" CornerRadius="22" Background="{StaticResource GlassPanelBrush}"
+                BorderBrush="#E8C476" BorderThickness="1">
+            <Border.Effect>
+                <DropShadowEffect BlurRadius="28" ShadowDepth="8" Opacity="0.55" Color="#050505"/>
+            </Border.Effect>
+            <StackPanel>
+                <TextBlock Text="● PROGRAMMET STARTER NU" Foreground="#FF7A66" FontSize="11.5" FontWeight="Bold"/>
+                <TextBlock x:Name="ReminderToastTitle" Text="" Foreground="#F5F5F2" FontSize="18"
+                           FontWeight="Bold" TextWrapping="Wrap" Margin="0,6,0,0"/>
+                <TextBlock x:Name="ReminderToastText" Text="" Foreground="#A8A8AD" FontSize="12.5"
+                           TextWrapping="Wrap" Margin="0,5,0,0"/>
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,14,0,0">
+                    <Button Content="SE KANALEN" Style="{StaticResource BtnGreenFilled}" Click="ReminderToastTune_Click"/>
+                    <Button Content="LUK" Style="{StaticResource BtnWhite}" Margin="8,0,0,0"
+                            Click="ReminderToastClose_Click"/>
+                </StackPanel>
+            </StackPanel>
         </Border>
     </Grid>
 </Window>
