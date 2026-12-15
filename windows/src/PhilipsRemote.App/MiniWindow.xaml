@@ -1,0 +1,129 @@
+<Window x:Class="PhilipsRemote.App.MiniWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Stuekontrol — Mini" Width="372" Height="612" MinWidth="330" MinHeight="540"
+        Topmost="True" ResizeMode="CanResizeWithGrip"
+        Background="{StaticResource WindowBackgroundBrush}" Foreground="{StaticResource TextBrush}"
+        FontFamily="{StaticResource TextFont}" UseLayoutRounding="True" SnapsToDevicePixels="True"
+        PreviewKeyDown="Window_PreviewKeyDown" Closing="Window_Closing">
+    <Grid Margin="16">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <Grid Grid.Row="0">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+            <StackPanel Grid.Column="0">
+                <TextBlock FontFamily="{StaticResource DisplayFont}"
+                           FontSize="25" FontWeight="ExtraBold" FontStyle="Italic">
+                    <Run Text="STUE" Foreground="#FFFFFF"/><Run Text="KONTROL" Foreground="{StaticResource BrandGradientBrush}"/>
+                </TextBlock>
+                <TextBlock Text="MINI-FJERNBETJENING" Foreground="#E8C476" FontSize="10.5"
+                           FontWeight="Bold" Margin="1,2,0,0"/>
+            </StackPanel>
+            <Button Grid.Column="1" Content="?" Width="42" Height="42" Margin="8,0,0,0"
+                    Style="{StaticResource ConsoleButton}" ToolTip="Hjælp og genveje (F1)"
+                    Click="Help_Click"/>
+            <Button Grid.Column="2" Content="FULD VISNING" Height="42" Margin="8,0,0,0"
+                    Style="{StaticResource BtnPrimary}" Click="FullView_Click"/>
+        </Grid>
+
+        <Border Grid.Row="1" Margin="0,14,0,0" CornerRadius="20" Padding="16,13"
+                Background="{StaticResource TvScreenBrush}" BorderBrush="{StaticResource TvFrameBrush}"
+                BorderThickness="1">
+            <StackPanel>
+                <TextBlock x:Name="MiniChannelText" Text="CH – // –" FontFamily="{StaticResource DisplayFont}"
+                           FontSize="21" FontWeight="Bold" Foreground="#F5F5F2" TextWrapping="Wrap"/>
+                <StackPanel Orientation="Horizontal" Margin="0,7,0,0">
+                    <Ellipse x:Name="MiniOnlineEllipse" Width="11" Height="11" Fill="#FF3B30" VerticalAlignment="Center" Margin="0,0,7,0"/>
+                    <TextBlock x:Name="MiniOnlineText" Text="OFFLINE" Foreground="#FF3B30" FontWeight="Bold" FontSize="12.5" VerticalAlignment="Center"/>
+                </StackPanel>
+                <TextBlock x:Name="MiniStatusText" Text="Forbinder til TV'et …" Foreground="#A8A8AD"
+                           FontSize="12" Margin="0,4,0,0" TextWrapping="Wrap"/>
+            </StackPanel>
+        </Border>
+
+        <Grid Grid.Row="2" Margin="0,12,0,0">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+            <Button Grid.Column="0" Content="⏻" Width="58" Height="58" FontSize="24"
+                    Style="{StaticResource RoundPowerButton}" ToolTip="Tænd / standby"
+                    Click="Action_Click" Tag="Power"/>
+            <Button Grid.Column="1" Content="KANAL −" Height="58" Margin="8,0,0,0"
+                    Style="{StaticResource ConsoleButton}" Click="Action_Click" Tag="ChannelDown"/>
+            <Button Grid.Column="2" Content="KANAL +" Height="58" Margin="8,0,0,0"
+                    Style="{StaticResource ConsoleButton}" Click="Action_Click" Tag="ChannelUp"/>
+        </Grid>
+
+        <Grid Grid.Row="3" Width="252" Height="252" Margin="0,14,0,8"
+              HorizontalAlignment="Center" VerticalAlignment="Center">
+            <Ellipse Fill="{StaticResource TvScreenBrush}" Stroke="#3D3D42" StrokeThickness="1"/>
+            <Ellipse Margin="14" Stroke="#2A2A2E" StrokeThickness="1"
+                     StrokeDashArray="3,5" IsHitTestVisible="False"/>
+            <Grid Margin="16">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="*"/>
+                    <RowDefinition Height="*"/>
+                    <RowDefinition Height="*"/>
+                </Grid.RowDefinitions>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+                <Button Grid.Row="0" Grid.Column="1" Content="▲" Width="62" Height="62" FontSize="20"
+                        Style="{StaticResource RoundButton}" HorizontalAlignment="Center" VerticalAlignment="Center"
+                        Click="Action_Click" Tag="CursorUp"/>
+                <Button Grid.Row="1" Grid.Column="0" Content="◀" Width="62" Height="62" FontSize="20"
+                        Style="{StaticResource RoundButton}" HorizontalAlignment="Center" VerticalAlignment="Center"
+                        Click="Action_Click" Tag="CursorLeft"/>
+                <Button Grid.Row="1" Grid.Column="1" Content="OK" Width="70" Height="70" FontSize="19"
+                        Style="{StaticResource RoundOkButton}" HorizontalAlignment="Center" VerticalAlignment="Center"
+                        Click="Action_Click" Tag="Confirm"/>
+                <Button Grid.Row="1" Grid.Column="2" Content="▶" Width="62" Height="62" FontSize="20"
+                        Style="{StaticResource RoundButton}" HorizontalAlignment="Center" VerticalAlignment="Center"
+                        Click="Action_Click" Tag="CursorRight"/>
+                <Button Grid.Row="2" Grid.Column="1" Content="▼" Width="62" Height="62" FontSize="20"
+                        Style="{StaticResource RoundButton}" HorizontalAlignment="Center" VerticalAlignment="Center"
+                        Click="Action_Click" Tag="CursorDown"/>
+            </Grid>
+        </Grid>
+
+        <Grid Grid.Row="4">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+            <Button Grid.Column="0" Content="LYD −" Height="52" Style="{StaticResource BtnGreen}"
+                    Click="Action_Click" Tag="VolumeDown"/>
+            <Button Grid.Column="1" Content="MUTE" Height="52" Margin="8,0,0,0"
+                    Style="{StaticResource BtnPink}" Click="Action_Click" Tag="Mute"/>
+            <Button Grid.Column="2" Content="LYD +" Height="52" Margin="8,0,0,0"
+                    Style="{StaticResource BtnGreen}" Click="Action_Click" Tag="VolumeUp"/>
+        </Grid>
+
+        <Grid Grid.Row="5" Margin="0,8,0,0">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+            <Button Grid.Column="0" Content="← TILBAGE" Height="50" Style="{StaticResource BtnWhite}"
+                    Click="Action_Click" Tag="Back"/>
+            <Button Grid.Column="1" Content="⌂ HJEM" Height="50" Margin="8,0,0,0"
+                    Style="{StaticResource ConsoleButton}" Click="Action_Click" Tag="Home"/>
+        </Grid>
+    </Grid>
+</Window>

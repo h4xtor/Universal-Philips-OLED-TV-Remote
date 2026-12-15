@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <!-- Gør det muligt at kompilere WPF-appen på Linux CI; den køres på Windows 11 x64. -->
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <AssemblyName>PhilipsRemote</AssemblyName>
+    <RootNamespace>PhilipsRemote.App</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\PhilipsRemote.Core\PhilipsRemote.Core.csproj" />
+  </ItemGroup>
+
+</Project>
