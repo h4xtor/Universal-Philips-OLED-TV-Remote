@@ -36,27 +36,27 @@
   ::-webkit-scrollbar-track { background:transparent; }
   ::-webkit-scrollbar-thumb { background:#3A3A3F; border-radius:8px; border:3px solid transparent; background-clip:padding-box; }
   ::-webkit-scrollbar-thumb:hover { background:#5C5C62; background-clip:padding-box; }
-  .console { max-width:1440px; margin:0 auto; padding:20px 18px 10px; }
+  .console { max-width:1440px; margin:0 auto; padding:10px 14px 6px; }
 
   /* ---------- Header / wordmark ---------- */
-  header { display:flex; justify-content:space-between; align-items:center; gap:16px; flex-wrap:wrap; padding:2px 2px 14px; }
-  .brand { display:flex; align-items:center; gap:16px; }
-  .brand-mark { width:56px; height:56px; border-radius:16px; flex:none;
+  header { display:flex; justify-content:space-between; align-items:center; gap:16px; flex-wrap:wrap; padding:0 2px 6px; }
+  .brand { display:flex; align-items:center; gap:12px; }
+  .brand-mark { width:42px; height:42px; border-radius:13px; flex:none;
     background:linear-gradient(135deg,#FFFFFF,#F4C86B 48%,#E8C476 72%,#B8B4AC);
-    color:#101012; font-size:31px; font-weight:800; display:flex; align-items:center; justify-content:center;
+    color:#101012; font-size:24px; font-weight:800; display:flex; align-items:center; justify-content:center;
     box-shadow:0 0 26px rgba(232,196,118,.5), var(--shadow-btn); }
   header h1 { font-family:"Segoe UI Variable Display","Segoe UI",sans-serif;
-    font-size:44px; margin:0; font-weight:800; font-style:italic; letter-spacing:1px; line-height:1;
+    font-size:30px; margin:0; line-height:32px; font-weight:800; font-style:italic; letter-spacing:1px; line-height:1;
     color:#fff; text-shadow:0 0 22px rgba(232,196,118,.35); }
   header h1 .brand-gold { background:linear-gradient(92deg,#F9D98C,#E8C476 55%,#B8B4AC);
     -webkit-background-clip:text; background-clip:text; -webkit-text-fill-color:transparent; color:var(--teal); }
-  header .sub { color:var(--teal); font-size:11px; margin-top:6px; letter-spacing:3.2px; font-weight:700; }
+  header .sub { color:var(--teal); font-size:9.5px; margin-top:2px; letter-spacing:2.6px; font-weight:700; }
   .demo-badge { display:inline-block; background:var(--aurora-grad); color:var(--ink); font-size:10px; font-weight:800;
     padding:3px 9px; border-radius:999px; margin-left:12px; vertical-align:middle; letter-spacing:1.2px;
     -webkit-text-fill-color:var(--ink); box-shadow:var(--glow-teal); }
-  .online { text-align:right; font-size:11px; color:var(--dim); }
+  .online { display:flex; align-items:center; gap:10px; font-size:11px; color:var(--dim); }
   .status-pill { display:inline-flex; align-items:center; gap:8px; background:rgba(20,20,22,.82);
-    border:1px solid var(--line); border-radius:999px; padding:7px 14px; box-shadow:var(--shadow-btn); backdrop-filter:blur(8px); }
+    border:1px solid var(--line); border-radius:999px; padding:5px 11px; box-shadow:var(--shadow-btn); backdrop-filter:blur(8px); }
   .online .dot, .status-dot { display:inline-block; width:12px; height:12px; border-radius:50%; background:var(--online);
     box-shadow:0 0 0 3px rgba(34,224,108,.18), 0 0 16px rgba(34,224,108,.8); }
   .online .on, .online .off { font-weight:800; font-size:13.5px; letter-spacing:.6px; }
@@ -66,13 +66,13 @@
   .mini-status { display:flex; align-items:center; justify-content:center; gap:7px; margin-top:10px;
     font-weight:800; font-size:12.5px; letter-spacing:.6px; }
   .mini-status .status-dot { width:11px; height:11px; }
-  .online .meta { margin-top:7px; padding-right:4px; }
-  .head-actions { display:inline-flex; gap:8px; margin-right:10px; vertical-align:middle; }
+  .online .meta { white-space:nowrap; }
+  .head-actions { display:inline-flex; gap:8px; }
   .head-actions button { padding:8px 16px; border-radius:999px; font-size:12.5px; letter-spacing:.8px; }
 
   /* ---------- Forbindelseslinje ---------- */
   .bar { display:flex; align-items:center; gap:9px; background:var(--panel); border:1px solid var(--line);
-    border-radius:22px; padding:12px 14px; flex-wrap:wrap; box-shadow:var(--shadow); backdrop-filter:blur(10px); }
+    border-radius:18px; padding:4px 10px; flex-wrap:nowrap; box-shadow:var(--shadow); backdrop-filter:blur(10px); }
   .bar label, .lbl { color:var(--dim); font-weight:700; font-size:11.5px; letter-spacing:.8px; }
   .bar .spacer, .spacer { flex:1; }
   .found-tv { color:var(--offline); font-size:12.5px; font-weight:700; white-space:nowrap;
@@ -80,17 +80,17 @@
     padding:7px 12px; border-radius:999px; }
   .found-tv.found { color:var(--online); border-color:rgba(34,224,108,.55); background:rgba(34,224,108,.08); }
   input[type=text], input[type=password] { background:rgba(10,10,11,.85); color:var(--text); border:1px solid var(--line);
-    border-radius:14px; font-family:inherit; font-size:14px; padding:10px 12px; outline:none;
+    border-radius:12px; font-family:inherit; font-size:13.5px; padding:6px 10px; height:34px; outline:none;
     box-shadow:inset 0 2px 8px rgba(0,0,0,.5); transition:border-color .15s, box-shadow .15s; }
   input[type=text]:hover, input[type=password]:hover { border-color:rgba(184,180,172,.55); }
   input[type=text]:focus, input[type=password]:focus { border-color:var(--teal);
     box-shadow:inset 0 2px 8px rgba(0,0,0,.5), 0 0 0 3px rgba(232,196,118,.28); }
-  input.target { color:var(--teal); font-weight:600; width:190px; max-width:100%; }
+  input.target { color:var(--teal); font-weight:600; width:190px; min-width:96px; flex:0 1 190px; }
   input[type=checkbox] { width:17px; height:17px; accent-color:var(--teal); cursor:pointer; }
 
   /* ---------- Knapper ---------- */
   button { background:var(--btn); color:var(--text); border:1px solid rgba(184,180,172,.4); border-radius:14px;
-    font-family:inherit; font-size:14px; font-weight:600; padding:10px 14px; cursor:pointer;
+    font-family:inherit; font-size:13.5px; font-weight:600; padding:7px 12px; cursor:pointer;
     box-shadow:var(--shadow-btn);
     transition:transform .14s ease, filter .14s ease, border-color .14s ease, box-shadow .14s ease; }
   button:hover { filter:brightness(1.16); border-color:var(--teal); transform:translateY(-1px); box-shadow:var(--shadow-btn), var(--glow-teal); }
@@ -107,7 +107,7 @@
     border-color:transparent; font-weight:800; }
 
   /* ---------- TV'et som hovedperson med diskret glød ---------- */
-  .tv-stage { position:relative; margin:14px 0 10px; padding:16px 20px 10px; }
+  .tv-stage { position:relative; margin:6px 0 0; padding:0; }
   .tv-stage::before { content:""; position:absolute; inset:-18px -22px -6px; border-radius:56px;
     pointer-events:none;
     background:
@@ -118,28 +118,29 @@
   .tv-screen { position:relative; border:2px solid transparent; border-radius:26px;
     background:linear-gradient(160deg,#1E1E20,#0F0F10) padding-box,
                linear-gradient(120deg,var(--teal),var(--violet) 60%,var(--gold)) border-box;
-    padding:20px 24px; display:flex; align-items:center; gap:20px;
+    padding:5px 16px; display:flex; align-items:center; gap:16px; min-height:44px;
     box-shadow:0 26px 52px rgba(5,5,5,.55), inset 0 1px 0 rgba(245,245,242,.1), var(--glow-violet); }
   .tv-preset { font-family:"Segoe UI Variable Display","Segoe UI",sans-serif;
-    font-weight:800; font-size:44px; white-space:nowrap; letter-spacing:-.5px;
+    font-weight:800; font-size:28px; line-height:1.1; white-space:nowrap; letter-spacing:-.5px;
     background:var(--aurora-grad); -webkit-background-clip:text; background-clip:text;
     -webkit-text-fill-color:transparent; color:var(--teal); }
   .tv-name { font-family:"Segoe UI Variable Display","Segoe UI",sans-serif;
-    color:var(--text); font-size:26px; font-weight:600; flex:1; min-width:0; }
+    color:var(--text); font-size:20px; font-weight:600; flex:1; min-width:0; }
   .tv-info { color:var(--muted); font-size:12.5px; text-align:right; white-space:nowrap;
     border:1px solid rgba(232,196,118,.3); background:rgba(232,196,118,.07);
-    padding:7px 14px; border-radius:999px; }
+    padding:5px 11px; border-radius:999px; }
   .channel-strip { position:relative; display:flex; align-items:center; gap:14px; background:var(--panel);
-    border:1px solid var(--line); border-radius:22px; padding:10px 14px; margin-top:10px; box-shadow:var(--shadow); backdrop-filter:blur(10px); }
-  .channel-strip .now { font-size:13.5px; font-weight:600; white-space:nowrap; }
-  .chips { display:flex; gap:7px; overflow-x:auto; flex:1; padding:3px 2px; }
-  .chips button { font-size:12px; padding:7px 12px; white-space:nowrap; border-radius:999px; }
+    border:1px solid var(--line); border-radius:18px; padding:3px 10px; margin-top:5px; box-shadow:var(--shadow); backdrop-filter:blur(10px); }
+  .channel-strip .now { font-size:13.5px; font-weight:600; white-space:nowrap; max-width:36%; overflow:hidden; text-overflow:ellipsis; flex:none; }
+  .chips { display:flex; gap:7px; overflow-x:auto; overflow-y:hidden; flex:1; padding:2px; scrollbar-width:none; }
+  .chips::-webkit-scrollbar { display:none; }
+  .chips button { font-size:11.5px; padding:2px 10px; height:24px; white-space:nowrap; border-radius:999px; }
   .chips button.current { background:var(--aurora-grad); color:var(--ink); border-color:transparent; font-weight:800; box-shadow:var(--glow-teal); }
 
   /* ---------- Faner som piller ---------- */
-  .tabs { display:flex; gap:8px; margin:14px 0 0; flex-wrap:wrap; }
+  .tabs { display:flex; gap:8px; margin:8px 0 0; flex-wrap:wrap; }
   .tabs button { background:rgba(20,20,22,.82); color:var(--muted); border:1px solid var(--line);
-    border-radius:999px; padding:11px 22px; font-size:13.5px; }
+    border-radius:999px; padding:7px 20px; font-size:13.5px; height:34px; }
   .tabs button.active { background:var(--aurora-grad); color:var(--ink); border-color:transparent; font-weight:800; box-shadow:var(--glow-violet); }
   .tab { display:none; }
   .tab.active { display:block; animation:tabIn .22s ease; }
@@ -165,41 +166,49 @@
   .prog i { display:block; height:100%; border-radius:4px; background:var(--aurora-grad);
     box-shadow:0 0 10px rgba(232,196,118,.6); }
 
-  /* ---------- Den runde fjernbetjening ---------- */
+  /* ---------- Fjernbetjeningen (kompakt — ALT synligt uden scroll) ---------- */
   .remote { background:linear-gradient(160deg,rgba(32,32,35,.92),rgba(20,20,22,.95)); border:1px solid var(--line);
-    border-radius:56px; padding:28px; display:grid; grid-template-columns:232px 1fr 232px; gap:24px;
-    margin-top:12px; box-shadow:var(--shadow); backdrop-filter:blur(10px); }
-  .stack { display:flex; flex-direction:column; gap:8px; }
-  .stack .grow { flex:1; display:flex; }
-  .stack .grow button { flex:1; }
-  .voldisp { color:var(--teal); font-weight:800; font-size:28px; text-align:center; margin-top:12px; text-shadow:0 0 16px rgba(232,196,118,.45); }
-  input[type=range] { -webkit-appearance:none; appearance:none; width:100%; height:6px; border-radius:3px;
-    background:linear-gradient(90deg,var(--teal),var(--violet),#2F2F31); margin:12px 0 4px; cursor:pointer; }
-  input[type=range]::-webkit-slider-thumb { -webkit-appearance:none; width:22px; height:22px; border-radius:50%;
+    border-radius:28px; padding:10px 14px; margin-top:8px; box-shadow:var(--shadow); backdrop-filter:blur(10px); }
+  .toolbar { display:grid; grid-template-columns:auto repeat(4,1fr) auto repeat(5,1fr); gap:6px; align-items:center; }
+  .toolbar button { height:38px; padding:4px 8px; }
+  .toolbar .lbl { margin:0 2px 0 8px; }
+  .remote-main { display:grid; grid-template-columns:196px 1fr 196px; gap:14px; margin-top:8px;
+    height:min(256px, calc(100vh - 482px)); min-height:200px; }
+  .stack { display:flex; flex-direction:column; gap:6px; min-height:0; }
+  .stack .grow { flex:1; display:flex; min-height:0; }
+  .stack .grow button { flex:1; max-height:92px; }
+  .stack-head { display:flex; justify-content:space-between; align-items:baseline; padding:0 2px; }
+  .stack-head .hint { margin:0; }
+  button.rocker { font-size:16px; padding:6px 8px; width:100%; border-radius:14px; }
+  button.rocker.mute, button.rocker.guide { height:48px; flex:none; }
+  .volrow { display:flex; align-items:center; gap:10px; padding:0 2px; }
+  .voldisp { color:var(--teal); font-weight:800; font-size:19px; white-space:nowrap; text-shadow:0 0 16px rgba(232,196,118,.45); }
+  .voldisp .vol-lbl { color:var(--dim); font-size:11px; letter-spacing:.8px; }
+  input[type=range] { -webkit-appearance:none; appearance:none; flex:1; min-width:0; height:6px; border-radius:3px;
+    background:linear-gradient(90deg,var(--teal),var(--violet),#2F2F31); cursor:pointer; }
+  input[type=range]::-webkit-slider-thumb { -webkit-appearance:none; width:20px; height:20px; border-radius:50%;
     background:var(--aurora-grad); border:1px solid rgba(245,245,242,.5); box-shadow:var(--shadow-btn), var(--glow-teal); }
-  input[type=range]::-moz-range-thumb { width:22px; height:22px; border-radius:50%;
+  input[type=range]::-moz-range-thumb { width:20px; height:20px; border-radius:50%;
     background:var(--aurora-grad); border:1px solid rgba(245,245,242,.5); box-shadow:var(--shadow-btn), var(--glow-teal); }
-  .row5 { display:grid; grid-template-columns:repeat(5,1fr); gap:8px; }
-  .row4 { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; }
-  .power-row { display:grid; grid-template-columns:auto repeat(2,1fr); gap:8px; align-items:center; }
-  .dpad { position:relative; display:grid; grid-template-columns:repeat(3,86px); grid-template-rows:repeat(3,86px);
-    gap:10px; justify-content:center; place-items:center; margin:16px auto; width:fit-content; }
-  .dpad::before { content:""; position:absolute; left:50%; top:50%; width:356px; height:356px;
-    transform:translate(-50%,-50%); border-radius:50%; pointer-events:none;
+  .dpad-wrap { display:flex; align-items:center; justify-content:center; min-height:0; }
+  .dpad { position:relative; display:grid; grid-template-columns:repeat(3,1fr); grid-template-rows:repeat(3,1fr);
+    place-items:center; width:min(248px, calc(100vh - 482px)); min-width:196px; aspect-ratio:1; }
+  .dpad::before { content:""; position:absolute; inset:0; border-radius:50%; pointer-events:none;
     background:radial-gradient(circle at 50% 38%,#202023,#0F0F10 78%);
     border:1px solid var(--line); box-shadow:inset 0 10px 28px rgba(0,0,0,.55), 0 14px 30px rgba(5,5,5,.45), var(--glow-violet); }
-  .dpad button { position:relative; z-index:1; font-size:22px; }
-  button.round { border-radius:50%; width:76px; height:76px; padding:0; font-size:20px; }
-  button.round.power { background:var(--coral-grad); color:#fff; border-color:transparent; width:68px; height:68px; font-size:26px;
+  .dpad button { position:relative; z-index:1; font-size:19px; }
+  button.round { border-radius:50%; width:72%; aspect-ratio:1; padding:0; font-size:19px; }
+  button.round.power { background:var(--coral-grad); color:#fff; border-color:transparent; width:40px; height:40px; font-size:19px;
     box-shadow:var(--shadow-btn), 0 0 20px rgba(255,122,102,.5); }
   button.round.ok { background:var(--aurora-grad); color:var(--ink); border-color:transparent;
-    width:86px; height:86px; font-size:20px; font-weight:800; box-shadow:var(--shadow-btn), var(--glow-teal); }
-  .transport { display:flex; gap:12px; justify-content:center; align-items:center; margin-top:18px; flex-wrap:wrap; }
-  .transport button { border-radius:50%; width:52px; height:52px; padding:0; font-size:18px; }
-  .transport button.play { width:72px; height:72px; font-size:20px; }
-  .inputrow { display:grid; grid-template-columns:auto repeat(5,1fr); gap:8px; align-items:center; margin-top:10px; }
-  .inputrow .lbl { margin-right:6px; }
-  .source { letter-spacing:.4px; }
+    width:84%; font-size:18px; font-weight:800; box-shadow:var(--shadow-btn), var(--glow-teal); }
+  .row5 { display:grid; grid-template-columns:repeat(5,1fr); gap:6px; margin-top:8px; }
+  .row5 button { height:34px; padding:4px 8px; font-size:13px; }
+  .row5.colors { margin-top:6px; }
+  .row5.colors button { height:32px; }
+  .apps-digits { display:grid; grid-template-columns:repeat(4,1.15fr) repeat(10,.55fr); gap:6px; margin-top:6px; }
+  .apps-digits button { height:32px; padding:4px 6px; font-size:12.5px; }
+  .apps-digits .digit-first { margin-left:6px; }
 
   /* ---------- Apps ---------- */
   .appgrid { display:grid; grid-template-columns:repeat(4,1fr); gap:10px; margin-top:14px; }
@@ -244,7 +253,7 @@
     margin:0 0 5px; color:var(--teal); font-size:17px; }
   progress { width:100%; height:14px; accent-color:var(--teal); }
   footer { display:flex; justify-content:space-between; align-items:center; gap:16px; flex-wrap:wrap;
-    margin-top:12px; padding:11px 18px; font-size:12.5px; background:var(--panel);
+    margin-top:6px; padding:5px 14px; font-size:12.5px; background:var(--panel);
     border:1px solid var(--line); border-radius:999px; box-shadow:var(--shadow); backdrop-filter:blur(10px); }
   #log { color:var(--muted); }
   footer .foot { color:var(--dim); font-size:11px; white-space:nowrap; }
@@ -314,7 +323,7 @@
   .ci-actions button { height:40px; min-width:138px; }
   .guide-controls { position:sticky; top:0; z-index:5; padding:10px 0 12px;
     display:flex; gap:9px; align-items:center; flex-wrap:wrap;
-    background:linear-gradient(160deg,rgba(32,32,35,.97),rgba(16,24,49,.97)); border-bottom:1px solid var(--line-soft);
+    background:linear-gradient(160deg,rgba(32,32,35,.97),rgba(20,20,22,.97)); border-bottom:1px solid var(--line-soft);
     border-radius:14px 14px 0 0; }
   .guide-controls input[type="text"] { flex:1; min-width:170px; height:40px; }
   .seg { display:flex; border:1px solid var(--line); border-radius:14px; overflow:hidden; box-shadow:var(--shadow-btn); }
@@ -432,10 +441,16 @@
 
   /* ---------- Smalle vinduer ---------- */
   @media (max-width:1100px) {
-    .remote { grid-template-columns:196px 1fr 196px; gap:16px; padding:22px; }
+    .remote-main { grid-template-columns:176px 1fr 176px; gap:12px; }
+    .bar { gap:6px; }
+    .bar button { padding:7px 9px; }
+    .found-tv { font-size:11.5px; padding:5px 9px; }
+    .online .meta { display:none; }
   }
   @media (max-width:860px) {
-    .remote { grid-template-columns:1fr; border-radius:36px; padding:20px; }
+    .remote-main { grid-template-columns:1fr; height:auto; }
+    .toolbar { grid-template-columns:auto repeat(4,1fr); }
+    .apps-digits { grid-template-columns:repeat(4,1fr); }
     .ambi { grid-template-columns:1fr; }
     .appgrid { grid-template-columns:repeat(2,1fr); }
     .tv-screen { flex-wrap:wrap; }
@@ -457,11 +472,7 @@
     .tabs button { white-space:nowrap; padding:10px 16px; }
     .inputrow { grid-template-columns:repeat(3,1fr); }
     .inputrow .lbl { grid-column:1 / -1; }
-    .dpad { grid-template-columns:repeat(3,68px); grid-template-rows:repeat(3,68px); gap:8px; }
-    .dpad::before { width:282px; height:282px; }
-    button.round { width:60px; height:60px; }
-    button.round.ok { width:68px; height:68px; }
-    button.round.power { width:60px; height:60px; }
+    .dpad { width:min(248px, 78vw); }
     thead th:nth-child(4), tbody td:nth-child(4) { display:none; }
     footer { border-radius:22px; }
     footer .foot { white-space:normal; }
@@ -516,15 +527,6 @@
       <div class="now" id="headerChannel">Nu: CH 11 // TV 2 News</div>
       <div class="chips" id="channelStrip"></div>
     </div>
-    <div class="tvbar">
-      <div class="dd-wrap">
-        <button id="chDropBtn" class="dd-btn">KANAL: TV 2 News ▾</button>
-        <div class="dd-menu" id="chDropMenu"></div>
-      </div>
-      <button class="white" id="chFavBtn">☆ FAVORIT</button>
-      <button class="white" id="chGuideBtn">TV-GUIDE</button>
-    </div>
-    <div class="info-card" id="chInfo"></div>
   </div>
 
   <!-- ===== FANER — skifter kun fjernbetjeningens indhold, TV'et bliver stående ===== -->
@@ -537,62 +539,89 @@
     <button data-tab="parring">Parring &amp; APK</button>
   </nav>
 
-  <!-- ===== STYRING — rund fjernbetjening ===== -->
+  <!-- ===== STYRING — kompakt, alt synligt uden scroll ===== -->
   <section class="tab active" id="tab-styring">
     <div class="remote">
-      <!-- LYD-rocker -->
-      <div class="stack">
-        <div><div class="ptitle">LYD</div><div class="psub">Volumen-rocker</div></div>
-        <div class="grow"><button class="rocker green" id="volUp">VOL +</button></div>
-        <div class="grow"><button class="rocker pink" id="muteBtn">MUTE</button></div>
-        <div class="grow"><button class="rocker green" id="volDown">VOL −</button></div>
-        <div class="voldisp" id="volDisp">VOL 17</div>
-        <input type="range" id="volSlider" min="0" max="100" value="17">
-        <div class="hint">TASTATUR:&nbsp; +&nbsp;&nbsp; −&nbsp;&nbsp; M</div>
+      <!-- Værktøjslinje: power, navigation og input i én række -->
+      <div class="toolbar">
+        <button class="round power" id="powerBtn" title="Tænd / standby">⏻</button>
+        <button data-key="Home">⌂ HJEM</button>
+        <button class="white" data-key="Back">← TILBAGE</button>
+        <button class="white" data-key="Source">KILDE</button>
+        <button class="white" data-key="Info">INFO</button>
+        <span class="lbl">INPUT</span>
+        <button class="source" data-src="Live TV">TV</button>
+        <button class="white source" data-src="HDMI 1">HDMI 1</button>
+        <button class="white source" data-src="HDMI 2">HDMI 2</button>
+        <button class="white source" data-src="HDMI 3">HDMI 3</button>
+        <button class="white source" data-src="HDMI 4">HDMI 4</button>
       </div>
 
-      <!-- MIDTE: power, D-pad, transport -->
-      <div>
-        <div><div class="ptitle">NAVIGATION</div><div class="psub">Direkte kommandoer uden cloud eller WAN</div></div>
-        <div class="power-row" style="margin-top:10px">
-          <button class="round power" id="powerBtn" title="Tænd / standby">⏻</button>
-          <button data-key="Home" style="height:44px">⌂ HJEM</button>
-          <button class="white" data-key="Back" style="height:44px">← TILBAGE</button>
+      <!-- Midte: lyd-rocker | D-pad | kanal-rocker -->
+      <div class="remote-main">
+        <div class="stack">
+          <div class="stack-head"><span class="ptitle">LYD</span><span class="hint">+&nbsp; −&nbsp; M</span></div>
+          <div class="grow"><button class="rocker green" id="volUp">VOL +</button></div>
+          <button class="rocker pink mute" id="muteBtn">MUTE</button>
+          <div class="grow"><button class="rocker green" id="volDown">VOL −</button></div>
+          <div class="volrow"><span class="voldisp"><span class="vol-lbl">VOL&nbsp;</span><span id="volDisp">17</span></span>
+            <input type="range" id="volSlider" min="0" max="100" value="17"></div>
         </div>
-        <div class="dpad">
-          <span></span><button class="round" data-key="CursorUp">▲</button><span></span>
-          <button class="round" data-key="CursorLeft">◀</button>
-          <button class="round ok" data-key="Confirm">OK</button>
-          <button class="round" data-key="CursorRight">▶</button>
-          <span></span><button class="round" data-key="CursorDown">▼</button><span></span>
+
+        <div class="dpad-wrap">
+          <div class="dpad">
+            <span></span><button class="round" data-key="CursorUp">▲</button><span></span>
+            <button class="round" data-key="CursorLeft">◀</button>
+            <button class="round ok" data-key="Confirm">OK</button>
+            <button class="round" data-key="CursorRight">▶</button>
+            <span></span><button class="round" data-key="CursorDown">▼</button><span></span>
+          </div>
         </div>
-        <div class="transport">
-          <button class="white" data-key="Previous" title="Forrige">⏮</button>
-          <button class="white" data-key="Rewind" title="Spol tilbage">⏪</button>
-          <button class="green play" data-key="PlayPause" title="Afspil / pause">▶ ❚❚</button>
-          <button class="white" data-key="FastForward" title="Spol frem">⏩</button>
-          <button class="white" data-key="Next" title="Næste">⏭</button>
+
+        <div class="stack">
+          <div class="stack-head"><span class="ptitle">KANAL</span><span class="hint">PGUP&nbsp; PGDN</span></div>
+          <div class="grow"><button class="rocker" id="chUp">KANAL +</button></div>
+          <button class="rocker pink guide" data-key="Guide">GUIDE</button>
+          <div class="grow"><button class="rocker" id="chDown">KANAL −</button></div>
+          <div class="hint" style="margin:4px 0 2px">NAVIGATION · DIREKTE PÅ LAN</div>
         </div>
       </div>
 
-      <!-- KANAL-rocker -->
-      <div class="stack">
-        <div><div class="ptitle">KANAL</div><div class="psub">Kanal-rocker</div></div>
-        <div class="grow"><button class="rocker" id="chUp">KANAL +</button></div>
-        <div class="grow"><button class="rocker pink" data-key="Guide">GUIDE</button></div>
-        <div class="grow"><button class="rocker" id="chDown">KANAL −</button></div>
-        <div class="hint">TASTATUR:&nbsp; PGUP&nbsp;&nbsp; PGDN</div>
+      <!-- Transport -->
+      <div class="row5">
+        <button class="white" data-key="Previous">FORRIGE</button>
+        <button class="white" data-key="Rewind">SPOL TILBAGE</button>
+        <button class="green" data-key="PlayPause">AFSPIL / PAUSE</button>
+        <button class="white" data-key="FastForward">SPOL FREM</button>
+        <button class="white" data-key="Next">NÆSTE</button>
       </div>
-    </div>
 
-    <!-- INPUT -->
-    <div class="panel inputrow">
-      <span class="lbl">INPUT</span>
-      <button class="source" data-src="Live TV" style="height:40px">TV</button>
-      <button class="white source" data-src="HDMI 1" style="height:40px">HDMI 1</button>
-      <button class="white source" data-src="HDMI 2" style="height:40px">HDMI 2</button>
-      <button class="white source" data-src="HDMI 3" style="height:40px">HDMI 3</button>
-      <button class="white source" data-src="HDMI 4" style="height:40px">HDMI 4</button>
+      <!-- Farver -->
+      <div class="row5 colors">
+        <button class="red" data-key="RedColour">RØD</button>
+        <button class="green" data-key="GreenColour">GRØN</button>
+        <button class="yellow" data-key="YellowColour">GUL</button>
+        <button class="blue" data-key="BlueColour">BLÅ</button>
+        <button class="pink" data-key="AmbilightOnOff">AMBILIGHT</button>
+      </div>
+
+      <!-- App-genveje + ciffertastatur i én række -->
+      <div class="apps-digits">
+        <button class="red" data-app="Netflix">NETFLIX</button>
+        <button class="green" data-app="YouSee Play">YOUSEE PLAY</button>
+        <button class="green" data-app="Disney+">DISNEY+</button>
+        <button class="green" data-app="HBO Max">HBO MAX</button>
+        <button class="white digit-first" data-digit="1">1</button>
+        <button class="white" data-digit="2">2</button>
+        <button class="white" data-digit="3">3</button>
+        <button class="white" data-digit="4">4</button>
+        <button class="white" data-digit="5">5</button>
+        <button class="white" data-digit="6">6</button>
+        <button class="white" data-digit="7">7</button>
+        <button class="white" data-digit="8">8</button>
+        <button class="white" data-digit="9">9</button>
+        <button class="white" data-digit="0">0</button>
+      </div>
     </div>
   </section>
 
@@ -601,6 +630,15 @@
     <div class="panel" style="margin-top:8px">
       <div><div class="ptitle">KANALER</div>
         <div class="psub">Dobbeltklik på en kanal for øjeblikkeligt skift · stjernen markerer favorit (gemmes lokalt)</div></div>
+    <div class="tvbar">
+      <div class="dd-wrap">
+        <button id="chDropBtn" class="dd-btn">KANAL: TV 2 News ▾</button>
+        <div class="dd-menu" id="chDropMenu"></div>
+      </div>
+      <button class="white" id="chFavBtn">☆ FAVORIT</button>
+      <button class="white" id="chGuideBtn">TV-GUIDE</button>
+    </div>
+    <div class="info-card" id="chInfo"></div>
       <div class="searchrow" style="margin-top:10px">
         <span class="lbl">SØG:</span>
         <input type="text" id="chSearch" placeholder="Filtrér kanaler…" autocomplete="off" style="flex:1">
@@ -900,7 +938,7 @@ function currentChannel() { return state.channels[state.chIdx]; }
 
 function render() {
   const ch = currentChannel();
-  $("volDisp").textContent = state.muted ? `VOL ${state.volume} · MUTE` : `VOL ${state.volume}`;
+  $("volDisp").textContent = state.muted ? `${state.volume} · MUTE` : state.volume;
   $("volSlider").value = state.volume;
   $("muteBtn").textContent = state.muted ? "MUTED" : "MUTE";
   $("tvPreset").textContent = `CH ${ch.preset}`;
@@ -1084,6 +1122,14 @@ document.querySelectorAll("[data-key]").forEach(b => b.addEventListener("click",
     return;
   }
   log(`KEY // ${b.dataset.key}.`);
+  ping();
+}));
+document.querySelectorAll("[data-app]").forEach(b => b.addEventListener("click", () => {
+  log(`APP // ${b.dataset.app} startet på TV'et.`);
+  ping();
+}));
+document.querySelectorAll("[data-digit]").forEach(b => b.addEventListener("click", () => {
+  log(`KEY // Digit${b.dataset.digit}.`);
   ping();
 }));
 document.querySelectorAll(".source").forEach(b => b.addEventListener("click", () => {

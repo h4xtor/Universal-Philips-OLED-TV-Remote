@@ -445,10 +445,10 @@
                 <Setter.Value>
                     <ControlTemplate TargetType="TabItem">
                         <Border x:Name="Bd" Background="#1C1C1F" BorderBrush="#333338" BorderThickness="1"
-                                CornerRadius="999" Padding="22,10" Margin="0,0,8,0">
+                                CornerRadius="999" Padding="20,7" Margin="0,0,8,0">
                             <Grid>
                                 <Border x:Name="HoverOverlay" CornerRadius="999" Background="#FFFFFF"
-                                        Opacity="0" Margin="-22,-10" IsHitTestVisible="False"/>
+                                        Opacity="0" Margin="-20,-7" IsHitTestVisible="False"/>
                                 <ContentPresenter ContentSource="Header" HorizontalAlignment="Center"
                                                   VerticalAlignment="Center" RecognizesAccessKey="True"/>
                             </Grid>
